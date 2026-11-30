@@ -1,8 +1,12 @@
 <resources>
     <color name="projectivy_icon_background">#272525</color>
     <color name="default_background">#3d3d3d</color>
-    <color name="app_background">#ff000000</color>
-    <color name="color_accent">#ffaa3f</color>
+    <color name="app_background">#ff08200f</color>
+    <color name="color_accent">#f2cf7a</color>
     <color name="projectivy_color">#f08029</color>
     <color name="projectivy_plugin_color">#904049</color>
+
+    <!-- Projectnativity -->
+    <color name="pn_green">#0e3b1f</color>
+    <color name="pn_panel">#d9082414</color>
 </resources>

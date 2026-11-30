@@ -1,12 +1,49 @@
 <resources>
-    <string name="plugin_name">Projectivy Wallpaper Provider Sample</string>
-    <string name="plugin_description">Plugin description</string>
-    <string name="plugin_uuid">CHANGE_ME</string>
+    <string name="plugin_name">Projectnativity</string>
+    <string name="plugin_description">“I will honour Christmas in my heart, and try to keep it all the year.”\n\nCosy Christmas films from YouTube, drifting gently behind your launcher. Free, ad-free, and made with love for the Projectivy community.</string>
+    <string name="plugin_uuid">8ba1e6cc-a2a4-4c81-a038-1c8991871c0a</string>
 
     <string name="projectivy_not_installed">Warning, this plugin requires Projectivy Launcher which does not seem to be installed.</string>
 
-    <!-- Setting parameters -->
     <string name="settings">Settings</string>
-    <string name="setting_image_url_title">Image URL</string>
 
+    <!-- The staves (settings entries) -->
+    <string name="stave_programme">Stave One · The Programme</string>
+    <string name="stave_programme_desc">Choose which collections are shown</string>
+    <string name="programme_guidance">Tick the collections you would like to see behind your launcher. Untick any you would rather leave out.</string>
+
+    <string name="stave_browse">Stave Two · Browse &amp; Tidy</string>
+    <string name="stave_browse_desc">Look inside a collection and hide single films</string>
+    <string name="browse_guidance">Choose a collection to see its films. Untick any film you would rather not see.</string>
+    <string name="items_guidance">Untick a film to hide it. Tick it again to bring it back.</string>
+    <string name="mine_guidance">These are the films you added. Select one to remove it for good.</string>
+
+    <string name="stave_add">Stave Three · Add Your Own</string>
+    <string name="stave_add_desc">Paste a YouTube video or playlist link, or type words to search</string>
+    <string name="add_done">Added to My Collection</string>
+    <string name="add_duplicate">That one is already in your collection</string>
+    <string name="add_failed">Sorry, that does not look like a YouTube link or a search phrase</string>
+    <string name="removed">Removed</string>
+
+    <string name="stave_quality">Stave Four · Picture Quality</string>
+    <string name="stave_quality_desc">Up to %1$s (select to change)</string>
+
+    <string name="stave_count">Stave Five · Films per Gathering</string>
+    <string name="stave_count_desc">%1$s films at a time (select to change)</string>
+
+    <string name="stave_refresh">Stave Six · Fetch the Latest Programme</string>
+    <string name="stave_refresh_desc">Download the newest list of films from the author</string>
+    <string name="refreshing">Fetching the latest programme…</string>
+    <string name="refreshed">The programme is up to date</string>
+    <string name="refresh_failed">Could not reach the author’s list. Using the one you already have.</string>
+
+    <string name="stave_catalog">Advanced · Programme Address</string>
+
+    <string name="my_collection">My Collection</string>
+    <string name="my_collection_desc">Films you added yourself</string>
+    <string name="film_count">%1$d films</string>
+
+    <string name="type_video">YouTube video</string>
+    <string name="type_playlist">YouTube playlist</string>
+    <string name="type_search">YouTube search</string>
 </resources>

@@ -12,6 +12,7 @@ class SettingsActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        PreferencesManager.init(this)
 
         if (!packageManager.isApplicationInstalled(PROJECTIVY_PACKAGE_ID)) {
             Toast.makeText(this, R.string.projectivy_not_installed, Toast.LENGTH_LONG).show()
@@ -23,21 +24,26 @@ class SettingsActivity : FragmentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        // When leaving the settings, tell Projectivy to gather films again if something changed
+        if (PreferencesManager.dirty) {
+            PreferencesManager.dirty = false
+            requestWallpaperUpdate()
+        }
+    }
 
-    // Call this method to inform Projectivy that it needs to request new wallpapers because the settings have changed
-    // Note : if the settings have been opened from Projectivy Settings>Appearance>Wallpaper, this call is not needed.
+    // Tells Projectivy that it needs to request new wallpapers because the settings have changed
     fun requestWallpaperUpdate() {
         val intent = Intent(WallpaperProviderContract.ACTION_WALLPAPER_PROVIDER_UPDATED).apply {
             `package` = PROJECTIVY_PACKAGE_ID
-
-            putExtra(WallpaperProviderContract.EXTRA_PROVIDER_ID, R.string.plugin_uuid)
+            putExtra(WallpaperProviderContract.EXTRA_PROVIDER_ID, getString(R.string.plugin_uuid))
             putExtra(WallpaperProviderContract.EXTRA_UPDATE_REASON, WallpaperProviderContract.UpdateReason.PREFS_CHANGED)
         }
-
         sendBroadcast(intent)
     }
 
-    fun PackageManager.isApplicationInstalled(packageName: String): Boolean {
+    private fun PackageManager.isApplicationInstalled(packageName: String): Boolean {
         return try {
             getApplicationInfo(packageName, 0)
             true

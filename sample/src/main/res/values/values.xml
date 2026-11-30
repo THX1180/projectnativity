@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <integer name="items_cache_duration_millis">3600000</integer>
+    <!-- YouTube stream links expire after about 6 hours, so ask for fresh ones every 3 -->
+    <integer name="items_cache_duration_millis">10800000</integer>
     <integer name="update_mode_time_elapsed">1</integer>
     <integer name="update_mode_now_playing_changed">2</integer>
     <integer name="update_mode_card_focused">4</integer>

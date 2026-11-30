@@ -1,49 +1,163 @@
 package tv.projectivy.plugin.wallpaperprovider.sample
 
-
 import android.os.Bundle
+import android.text.InputType
+import android.widget.Toast
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.leanback.app.GuidedStepSupportFragment
 import androidx.leanback.widget.GuidanceStylist.Guidance
 import androidx.leanback.widget.GuidedAction
-import kotlin.CharSequence
 
-class SettingsFragment : GuidedStepSupportFragment() {
+/** The front page of the settings: the six staves. */
+class SettingsFragment : PnStepFragment() {
+
     override fun onCreateGuidance(savedInstanceState: Bundle?): Guidance {
         return Guidance(
             getString(R.string.plugin_name),
             "v${BuildConfig.VERSION_NAME}\n\n${getString(R.string.plugin_description)}",
             getString(R.string.settings),
-            AppCompatResources.getDrawable(requireActivity(), R.drawable.ic_plugin)
+            AppCompatResources.getDrawable(requireActivity(), R.drawable.pn_wreath)
         )
     }
 
     override fun onCreateActions(actions: MutableList<GuidedAction>, savedInstanceState: Bundle?) {
-        PreferencesManager.init(requireContext())
+        val ctx = requireContext()
+        PreferencesManager.init(ctx)
 
-        val currentImageUrl = PreferencesManager.imageUrl
-        val action = GuidedAction.Builder(context)
-            .id(ACTION_ID_IMAGE_URL)
-            .title(R.string.setting_image_url_title)
-            .description(currentImageUrl)
-            .editDescription(currentImageUrl)
-            .descriptionEditable(true)
-            .build()
-        actions.add(action)
+        actions.add(
+            GuidedAction.Builder(ctx).id(ID_PROGRAMME)
+                .title(R.string.stave_programme).description(R.string.stave_programme_desc)
+                .hasNext(true).build()
+        )
+        actions.add(
+            GuidedAction.Builder(ctx).id(ID_BROWSE)
+                .title(R.string.stave_browse).description(R.string.stave_browse_desc)
+                .hasNext(true).build()
+        )
+        actions.add(
+            GuidedAction.Builder(ctx).id(ID_ADD)
+                .title(R.string.stave_add).description(R.string.stave_add_desc)
+                .editDescription("")
+                .descriptionEditable(true)
+                .descriptionInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
+                .build()
+        )
+        actions.add(
+            GuidedAction.Builder(ctx).id(ID_QUALITY)
+                .title(R.string.stave_quality).description(qualityText()).build()
+        )
+        actions.add(
+            GuidedAction.Builder(ctx).id(ID_COUNT)
+                .title(R.string.stave_count).description(countText()).build()
+        )
+        actions.add(
+            GuidedAction.Builder(ctx).id(ID_REFRESH)
+                .title(R.string.stave_refresh).description(R.string.stave_refresh_desc).build()
+        )
+        actions.add(
+            GuidedAction.Builder(ctx).id(ID_CATALOG_URL)
+                .title(R.string.stave_catalog)
+                .description(PreferencesManager.catalogUrl)
+                .editDescription(PreferencesManager.catalogUrl)
+                .descriptionEditable(true)
+                .descriptionInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
+                .build()
+        )
+    }
+
+    private fun qualityText(): String = getString(R.string.stave_quality_desc, "${PreferencesManager.maxHeight}p")
+    private fun countText(): String = getString(R.string.stave_count_desc, PreferencesManager.itemsPerGathering.toString())
+
+    private fun toast(resId: Int, vararg args: Any) {
+        Toast.makeText(requireContext(), getString(resId, *args), Toast.LENGTH_LONG).show()
+    }
+
+    private fun updateDescription(id: Long, text: CharSequence) {
+        findActionById(id)?.description = text
+        val position = findActionPositionById(id)
+        if (position >= 0) notifyActionChanged(position)
     }
 
     override fun onGuidedActionClicked(action: GuidedAction) {
         when (action.id) {
-            ACTION_ID_IMAGE_URL -> {
-                val params: CharSequence? = action.editDescription
-                findActionById(ACTION_ID_IMAGE_URL)?.description = params
-                notifyActionChanged(findActionPositionById(ACTION_ID_IMAGE_URL))
-                PreferencesManager.imageUrl = params.toString()
+            ID_PROGRAMME -> GuidedStepSupportFragment.add(parentFragmentManager, CategoriesFragment.newInstance(false))
+            ID_BROWSE -> GuidedStepSupportFragment.add(parentFragmentManager, CategoriesFragment.newInstance(true))
+            ID_QUALITY -> {
+                val options = listOf(480, 720, 1080)
+                val next = options[(options.indexOf(PreferencesManager.maxHeight) + 1) % options.size]
+                PreferencesManager.maxHeight = next
+                updateDescription(ID_QUALITY, qualityText())
+            }
+            ID_COUNT -> {
+                val options = listOf(3, 6, 10)
+                val next = options[(options.indexOf(PreferencesManager.itemsPerGathering) + 1) % options.size]
+                PreferencesManager.itemsPerGathering = next
+                updateDescription(ID_COUNT, countText())
+            }
+            ID_REFRESH -> {
+                toast(R.string.refreshing)
+                val appContext = requireContext().applicationContext
+                val host = activity
+                Thread {
+                    val ok = CatalogRepository.refresh(appContext)
+                    if (ok) PreferencesManager.dirty = true
+                    host?.runOnUiThread {
+                        Toast.makeText(
+                            appContext,
+                            if (ok) R.string.refreshed else R.string.refresh_failed,
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }.start()
             }
         }
     }
 
+    // Called when the user finishes typing into one of the editable lines
+    override fun onGuidedActionEditedAndProceed(action: GuidedAction): Long {
+        val typed = action.editDescription?.toString().orEmpty()
+        when (action.id) {
+            ID_ADD -> {
+                action.editDescription = ""
+                updateDescription(ID_ADD, getString(R.string.stave_add_desc))
+                addFromText(typed)
+            }
+            ID_CATALOG_URL -> {
+                PreferencesManager.catalogUrl = typed
+                val shown = PreferencesManager.catalogUrl
+                action.editDescription = shown
+                updateDescription(ID_CATALOG_URL, shown)
+            }
+        }
+        return GuidedAction.ACTION_ID_CURRENT
+    }
+
+    private fun addFromText(typed: String) {
+        val item = LinkParser.parse(typed)
+        if (item == null) {
+            toast(R.string.add_failed)
+            return
+        }
+        if (!PreferencesManager.addUserItem(item)) {
+            toast(R.string.add_duplicate)
+            return
+        }
+        toast(R.string.add_done)
+        // Look up a friendly title in the background so the list reads nicely
+        if (item.title.isBlank()) {
+            Thread {
+                StreamResolver.fetchTitle(item)?.let { PreferencesManager.setUserItemTitle(item.key(), it) }
+            }.start()
+        }
+    }
+
     companion object {
-        private const val ACTION_ID_IMAGE_URL = 1L
+        private const val ID_PROGRAMME = 1L
+        private const val ID_BROWSE = 2L
+        private const val ID_ADD = 3L
+        private const val ID_QUALITY = 4L
+        private const val ID_COUNT = 5L
+        private const val ID_REFRESH = 6L
+        private const val ID_CATALOG_URL = 7L
     }
 }

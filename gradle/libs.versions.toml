@@ -4,8 +4,8 @@ appId = "tv.projectivy.plugin.wallpaperprovider.sample"
 compileSdk = "37"
 minSdk = "23"
 targetSdk = "37"
-versionCode = "3"
-versionName = "1.10"
+versionCode = "1"
+versionName = "1.0.0"
 
 # Kotlin
 kotlin = "2.3.21"  # https://github.com/JetBrains/kotlin/releases
@@ -28,7 +28,16 @@ serializationJson = "1.11.0" # https://github.com/Kotlin/kotlinx.serialization/r
 # Leanback
 leanback = "1.2.0" # https://developer.android.com/jetpack/androidx/releases/leanback
 
+# YouTube extraction + networking + Java desugaring
+newpipe = "v0.26.5" # https://github.com/TeamNewPipe/NewPipeExtractor/releases
+okhttp = "4.12.0"
+desugar = "2.1.5"
+
 [libraries]
+newpipe-extractor = { module = "com.github.TeamNewPipe:NewPipeExtractor", version.ref = "newpipe" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+desugar-jdk-libs-nio = { module = "com.android.tools:desugar_jdk_libs_nio", version.ref = "desugar" }
+
 androidx-leanback = { module = "androidx.leanback:leanback", version.ref = "leanback" }
 androidx-preference-ktx = { module = "androidx.preference:preference-ktx", version.ref = "preference" }
 kotlin-bom = { group = "org.jetbrains.kotlin", name = "kotlin-bom", version.ref = "kotlin" }

@@ -21,7 +21,7 @@
         android:label="@string/plugin_name"
         android:supportsRtl="true"
         android:icon="@mipmap/ic_launcher"
-        android:banner="@mipmap/ic_banner"
+        android:banner="@drawable/pn_banner"
         android:theme="@style/Theme.ProjectivyWallpaperProvider">
         <activity
             android:name=".SettingsActivity"
@@ -41,7 +41,7 @@
             android:exported="true"
             android:label="@string/plugin_name"
             android:icon="@mipmap/ic_launcher"
-            android:banner="@mipmap/ic_banner"
+            android:banner="@drawable/pn_banner"
             tools:ignore="ExportedService">
 
             <!-- Mandatory for the plugin to be detected, DO NOT CHANGE -->
@@ -75,10 +75,10 @@
                 android:name="itemsCacheDurationMillis"
                 android:value="@integer/items_cache_duration_millis"/>
 
-            <!-- This sample plugin will receive time_elapsed and launcher_idle_mode_changed events -->
+            <!-- Projectnativity only needs the regular time_elapsed event -->
             <meta-data
                 android:name="updateMode"
-                android:value="17"/>
+                android:value="1"/>
         </service>
 
     </application>

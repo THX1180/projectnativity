@@ -10,7 +10,15 @@
         <item name="android:windowActivityTransitions">true</item>
         <item name="android:windowContentTransitions">true</item>
         <item name="android:windowTranslucentStatus">true</item>
+        <item name="android:windowBackground">@drawable/pn_background</item>
         <item name="colorPrimary">@color/app_background</item>
         <item name="colorAccent">@color/color_accent</item>
+        <item name="guidedStepTheme">@style/Theme.Projectnativity.GuidedStep</item>
+    </style>
+
+    <!-- Settings screens: the artwork shows through, with a dark green panel for the list -->
+    <style name="Theme.Projectnativity.GuidedStep" parent="@style/Theme.Leanback.GuidedStep">
+        <item name="guidedStepBackground">@android:color/transparent</item>
+        <item name="guidedActionsBackground">@color/pn_panel</item>
     </style>
 </resources>

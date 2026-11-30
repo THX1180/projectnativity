@@ -1,0 +1,162 @@
+package tv.projectivy.plugin.wallpaperprovider.sample
+
+import android.content.Context
+import android.util.Log
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+internal val PnJson = Json {
+    ignoreUnknownKeys = true
+    isLenient = true
+}
+
+object Http {
+    val client: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(25, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .build()
+    }
+}
+
+/** One entry of the programme: a YouTube video, a playlist, or a search phrase. */
+@Serializable
+data class CatalogItem(
+    val type: String = "video",      // "video", "playlist" or "search"
+    val id: String = "",             // video id, playlist id, or the search words
+    val title: String = ""
+) {
+    fun key(): String = "$type:$id"
+}
+
+@Serializable
+data class CatalogCategory(
+    val id: String = "",
+    val name: String = "",
+    val description: String = "",
+    val items: List<CatalogItem> = emptyList()
+)
+
+@Serializable
+data class Catalog(
+    val version: Int = 1,
+    val categories: List<CatalogCategory> = emptyList()
+)
+
+object CatalogRepository {
+    private const val TAG = "PnCatalog"
+    const val MINE_ID = "mine"
+    private const val CACHE_FILE = "catalog_cache.json"
+    private const val MAX_AGE_MS = 6L * 60 * 60 * 1000   // look for a newer list every 6 hours
+
+    private fun cacheFile(context: Context) = File(context.filesDir, CACHE_FILE)
+
+    private fun bundled(context: Context): Catalog {
+        return try {
+            val text = context.resources.openRawResource(R.raw.default_catalog)
+                .bufferedReader().use { it.readText() }
+            PnJson.decodeFromString(Catalog.serializer(), text)
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not read bundled catalog", e)
+            Catalog()
+        }
+    }
+
+    private fun cached(context: Context): Catalog? {
+        val f = cacheFile(context)
+        if (!f.exists()) return null
+        return try {
+            val c = PnJson.decodeFromString(Catalog.serializer(), f.readText())
+            if (c.categories.isEmpty()) null else c
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Downloads the newest programme from the author's address. Call off the main thread. */
+    fun refresh(context: Context): Boolean {
+        val url = PreferencesManager.catalogUrl
+        if (url.isBlank()) return false
+        return try {
+            val request = Request.Builder().url(url).build()
+            val text = Http.client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return false
+                response.body?.string()
+            } ?: return false
+            val parsed = PnJson.decodeFromString(Catalog.serializer(), text)   // validates it
+            if (parsed.categories.isEmpty()) return false
+            cacheFile(context).writeText(text)
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Catalog refresh failed", e)
+            false
+        }
+    }
+
+    private fun refreshIfStale(context: Context) {
+        val f = cacheFile(context)
+        if (f.exists() && System.currentTimeMillis() - f.lastModified() < MAX_AGE_MS) return
+        refresh(context)
+    }
+
+    fun load(context: Context, allowNetwork: Boolean): Catalog {
+        if (allowNetwork) refreshIfStale(context)
+        return cached(context) ?: bundled(context)
+    }
+
+    /** The author's categories plus the user's own collection (if any). */
+    fun categories(context: Context, allowNetwork: Boolean): List<CatalogCategory> {
+        val base = load(context, allowNetwork).categories
+        val mine = PreferencesManager.userItems
+        return if (mine.isEmpty()) base
+        else base + CatalogCategory(MINE_ID, context.getString(R.string.my_collection), context.getString(R.string.my_collection_desc), mine)
+    }
+
+    fun enabledItems(context: Context, allowNetwork: Boolean): List<CatalogItem> {
+        val disabled = PreferencesManager.disabledCategories
+        val hidden = PreferencesManager.hiddenItems
+        return categories(context, allowNetwork)
+            .filter { it.id !in disabled }
+            .flatMap { it.items }
+            .filter { it.key() !in hidden }
+            .distinctBy { it.key() }
+    }
+}
+
+/** Turns whatever the user typed or pasted into a programme entry. */
+object LinkParser {
+    private val videoIdOnly = Regex("^[A-Za-z0-9_-]{11}$")
+    private val playlistIdOnly = Regex("^(PL|UU|OL|FL|LL|RD)[A-Za-z0-9_-]{10,}$")
+    private val vParam = Regex("[?&]v=([A-Za-z0-9_-]{11})")
+    private val listParam = Regex("[?&]list=([A-Za-z0-9_-]{10,})")
+    private val shortForm = Regex("(?:youtu\\.be/|/shorts/|/live/|/embed/)([A-Za-z0-9_-]{11})")
+
+    fun parse(raw: String): CatalogItem? {
+        val s = raw.trim()
+        if (s.isEmpty()) return null
+
+        val looksLikeLink = s.startsWith("http", ignoreCase = true) ||
+                s.contains("youtu.be/") || s.contains("youtube.com/")
+        if (looksLikeLink) {
+            val v = vParam.find(s)?.groupValues?.get(1)
+            val list = listParam.find(s)?.groupValues?.get(1)
+            val short = shortForm.find(s)?.groupValues?.get(1)
+            return when {
+                list != null && (s.contains("/playlist") || (v == null && short == null)) ->
+                    CatalogItem("playlist", list)
+                v != null -> CatalogItem("video", v)
+                short != null -> CatalogItem("video", short)
+                else -> null
+            }
+        }
+        if (videoIdOnly.matches(s)) return CatalogItem("video", s)
+        if (playlistIdOnly.matches(s)) return CatalogItem("playlist", s)
+        if (s.length >= 3) return CatalogItem("search", s, s)
+        return null
+    }
+}

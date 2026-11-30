@@ -13,9 +13,11 @@ dependencyResolutionManagement {
     repositories {
         mavenCentral()
         google()
+        // JitPack hosts the NewPipe Extractor (YouTube) library
+        maven { url = uri("https://jitpack.io") }
     }
 }
 
-rootProject.name = "Projectivy Wallpaper Provider"
+rootProject.name = "Projectnativity"
 include(":sample")
 include(":api")

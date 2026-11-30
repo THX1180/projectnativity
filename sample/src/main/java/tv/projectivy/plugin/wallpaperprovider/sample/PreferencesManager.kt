@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
 import androidx.preference.PreferenceManager
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -25,7 +26,19 @@ import kotlin.collections.forEach
 import kotlin.collections.mapTo
 
 object PreferencesManager {
-    private const val IMAGE_URL_KEY = "image_url_key"
+    private const val KEY_DISABLED_CATEGORIES = "pn_disabled_categories"
+    private const val KEY_HIDDEN_ITEMS = "pn_hidden_items"
+    private const val KEY_USER_ITEMS = "pn_user_items"
+    private const val KEY_MAX_HEIGHT = "pn_max_height"
+    private const val KEY_ITEMS_PER_GATHERING = "pn_items_per_gathering"
+    private const val KEY_CATALOG_URL = "pn_catalog_url"
+
+    const val DEFAULT_CATALOG_URL =
+        "https://raw.githubusercontent.com/THX1180/projectnativity/main/catalog.json"
+
+    /** Set to true whenever a setting changes, so Projectivy can be told to fetch fresh films. */
+    @Volatile
+    var dirty = false
 
     lateinit var preferences: SharedPreferences
 
@@ -70,9 +83,76 @@ object PreferencesManager {
             else -> throw UnsupportedOperationException("Not yet implemented")
         }
 
-    var imageUrl: String
-        get() = PreferencesManager[IMAGE_URL_KEY, "https://images.pexels.com/photos/462162/pexels-photo-462162.jpeg"]
-        set(value) { PreferencesManager[IMAGE_URL_KEY]=value }
+    var disabledCategories: Set<String>
+        get() = preferences.getStringSet(KEY_DISABLED_CATEGORIES, emptySet()) ?: emptySet()
+        set(value) {
+            preferences.edit().putStringSet(KEY_DISABLED_CATEGORIES, HashSet(value)).apply()
+            dirty = true
+        }
+
+    var hiddenItems: Set<String>
+        get() = preferences.getStringSet(KEY_HIDDEN_ITEMS, emptySet()) ?: emptySet()
+        set(value) {
+            preferences.edit().putStringSet(KEY_HIDDEN_ITEMS, HashSet(value)).apply()
+            dirty = true
+        }
+
+    /** Highest picture height to use (480, 720 or 1080). */
+    var maxHeight: Int
+        get() = preferences.getInt(KEY_MAX_HEIGHT, 1080)
+        set(value) {
+            preferences.edit().putInt(KEY_MAX_HEIGHT, value).apply()
+            dirty = true
+        }
+
+    /** How many films are gathered each time Projectivy asks. */
+    var itemsPerGathering: Int
+        get() = preferences.getInt(KEY_ITEMS_PER_GATHERING, 6)
+        set(value) {
+            preferences.edit().putInt(KEY_ITEMS_PER_GATHERING, value).apply()
+            dirty = true
+        }
+
+    var catalogUrl: String
+        get() = preferences.getString(KEY_CATALOG_URL, null)?.takeIf { it.isNotBlank() } ?: DEFAULT_CATALOG_URL
+        set(value) {
+            preferences.edit().putString(KEY_CATALOG_URL, value.trim()).apply()
+            dirty = true
+        }
+
+    var userItems: List<CatalogItem>
+        get() {
+            val text = preferences.getString(KEY_USER_ITEMS, null) ?: return emptyList()
+            return try {
+                json.decodeFromString(ListSerializer(CatalogItem.serializer()), text)
+            } catch (e: Exception) {
+                emptyList()
+            }
+        }
+        set(value) {
+            preferences.edit()
+                .putString(KEY_USER_ITEMS, json.encodeToString(ListSerializer(CatalogItem.serializer()), value))
+                .apply()
+            dirty = true
+        }
+
+    /** Returns false if the entry was already in the collection. */
+    fun addUserItem(item: CatalogItem): Boolean {
+        val current = userItems
+        if (current.any { it.key() == item.key() }) return false
+        userItems = current + item
+        // If it was hidden earlier, show it again
+        hiddenItems = hiddenItems - item.key()
+        return true
+    }
+
+    fun removeUserItem(key: String) {
+        userItems = userItems.filter { it.key() != key }
+    }
+
+    fun setUserItemTitle(key: String, title: String) {
+        userItems = userItems.map { if (it.key() == key) it.copy(title = title) else it }
+    }
 
     fun export(): String {
         return convertSharedPreferencesToJson(preferences)

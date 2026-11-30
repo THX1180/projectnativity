@@ -1,16 +1,19 @@
 package tv.projectivy.plugin.wallpaperprovider.sample
 
 import android.app.Service
-import android.content.ContentResolver
 import android.content.Intent
-import android.net.Uri
 import android.os.IBinder
+import android.util.Log
 import tv.projectivy.plugin.wallpaperprovider.api.Event
 import tv.projectivy.plugin.wallpaperprovider.api.IWallpaperProviderService
 import tv.projectivy.plugin.wallpaperprovider.api.Wallpaper
+import tv.projectivy.plugin.wallpaperprovider.api.WallpaperDisplayMode
 import tv.projectivy.plugin.wallpaperprovider.api.WallpaperType
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
-class WallpaperProviderService: Service() {
+class WallpaperProviderService : Service() {
 
     override fun onCreate() {
         super.onCreate()
@@ -18,51 +21,15 @@ class WallpaperProviderService: Service() {
     }
 
     override fun onBind(intent: Intent): IBinder {
-        // Return the interface.
         return binder
     }
 
-
     private val binder = object : IWallpaperProviderService.Stub() {
         override fun getWallpapers(event: Event?): List<Wallpaper> {
-
             return when (event) {
-                is Event.TimeElapsed -> {
-                    // This is where you generate the wallpaper list that will be cycled every x minute
-                    return listOf(
-                        // DRAWABLE can be served from app drawable/
-                        Wallpaper(getDrawableUri(R.drawable.ic_banner_drawable).toString(), WallpaperType.DRAWABLE),
-                        // IMAGE can be served from app drawable/, local storage or internet
-                        Wallpaper(PreferencesManager.imageUrl, WallpaperType.IMAGE, author = "Pixabay"),
-                        // ANIMATED_DRAWABLE can be served from app drawable/
-                        Wallpaper(getDrawableUri(R.drawable.anim_sample).toString(), WallpaperType.ANIMATED_DRAWABLE),
-                        // LOTTIE can be served from app raw/, local storage or internet
-                        Wallpaper(getDrawableUri(R.raw.gradient).toString(), WallpaperType.LOTTIE),
-                        // VIDEO can be served from app raw/, local storage or internet (some formats might not be supported, though)
-                        Wallpaper(getDrawableUri(R.raw.light).toString(), WallpaperType.VIDEO),
-                        // COLOR should be in the form #RRGGBB or #AARRGGBB (a few colors names are also supported)
-                        Wallpaper("#ffaa00", WallpaperType.COLOR)
-                    )
-                }
-
-                // Below are "dynamic events" that might interest you in special cases
-                // You will only receive dynamic events depending on the updateMode declared in your manifest
-                // Don't subscribe if not interested :
-                //  - this will consume device resources unnecessarily
-                //  - some cache optimizations won't be enabled for dynamic wallpaper providers
-
-                // When "now playing" changes (ex: a song starts or stops)
-                is Event.NowPlayingChanged -> emptyList()
-                // When the focused card changes
-                is Event.CardFocused -> emptyList()
-                // When the focused "program" card changes
-                is Event.ProgramCardFocused -> emptyList()
-                // When Projectivy enters or exits idle mode
-                is Event.LauncherIdleModeChanged -> {
-                    return if (event.isIdle) { listOf(Wallpaper(getDrawableUri(R.drawable.ic_plugin).toString(), WallpaperType.DRAWABLE)) }
-                        else  emptyList()
-                }
-                else -> emptyList()  // Returning an empty list won't change the currently displayed wallpaper
+                // Projectivy asks for a fresh batch of films; it then cycles through them on its own timer
+                is Event.TimeElapsed -> gatherFilms()
+                else -> emptyList()   // an empty list leaves the current wallpaper untouched
             }
         }
 
@@ -73,16 +40,61 @@ class WallpaperProviderService: Service() {
         override fun setPreferences(params: String) {
             PreferencesManager.import(params)
         }
+    }
 
-        fun getDrawableUri(drawableId: Int): Uri {
-            return Uri.Builder()
-                .scheme(ContentResolver.SCHEME_ANDROID_RESOURCE)
-                .authority(resources.getResourcePackageName(drawableId))
-                .appendPath(resources.getResourceTypeName(drawableId))
-                .appendPath(resources.getResourceEntryName(drawableId))
-                .build()
+    private fun gatherFilms(): List<Wallpaper> {
+        val items = CatalogRepository.enabledItems(applicationContext, allowNetwork = true)
+        if (items.isEmpty()) return emptyList()
+
+        val target = PreferencesManager.itemsPerGathering
+        val maxHeight = PreferencesManager.maxHeight
+
+        // Try a few spare candidates, in case some films cannot be resolved
+        val candidates = items.shuffled().take(target * 3)
+        val pool = Executors.newFixedThreadPool(3)
+        val found = mutableListOf<Wallpaper>()
+        try {
+            val futures = candidates.map { item ->
+                pool.submit(Callable<Wallpaper?> { toWallpaper(item, maxHeight) })
+            }
+            val deadline = System.currentTimeMillis() + 60_000L
+            for (future in futures) {
+                if (found.size >= target) break
+                val remaining = deadline - System.currentTimeMillis()
+                if (remaining <= 0) break
+                try {
+                    future.get(remaining, TimeUnit.MILLISECONDS)?.let { found.add(it) }
+                } catch (e: Exception) {
+                    Log.w(TAG, "A film could not be gathered", e)
+                }
+            }
+        } finally {
+            pool.shutdownNow()
         }
+        return found
+    }
 
+    private fun toWallpaper(item: CatalogItem, maxHeight: Int): Wallpaper? {
+        val pageUrl = when (item.type) {
+            "video" -> StreamResolver.watchUrl(item.id)
+            "playlist" -> StreamResolver.randomPlaylistVideo(item.id)
+            "search" -> StreamResolver.randomSearchVideo(item.id)
+            else -> null
+        } ?: return null
 
+        val resolved = StreamResolver.resolve(pageUrl, maxHeight) ?: return null
+        return Wallpaper(
+            uri = resolved.streamUrl,
+            type = WallpaperType.VIDEO,
+            displayMode = WallpaperDisplayMode.CROP,
+            title = resolved.title,
+            source = "YouTube",
+            author = resolved.author,
+            actionUri = resolved.pageUrl
+        )
+    }
+
+    companion object {
+        private const val TAG = "PnService"
     }
 }
