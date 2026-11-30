@@ -1,0 +1,57 @@
+name: Build Projectnativity
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - 'catalog.json'
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Accept Android licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Build the app
+        run: |
+          chmod +x gradlew
+          ./gradlew :sample:assembleDebug --stacktrace
+
+      - name: Name the APK
+        run: |
+          mkdir -p dist
+          cp "$(find sample/build/outputs/apk/debug -name '*.apk' | head -1)" dist/Projectnativity.apk
+
+      - name: Keep a copy on the run page
+        uses: actions/upload-artifact@v4
+        with:
+          name: Projectnativity-apk
+          path: dist/Projectnativity.apk
+
+      - name: Publish a download link
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Projectnativity build ${{ github.run_number }}
+          body: |
+            Christmas YouTube video wallpaper plugin for Projectivy Launcher.
+            Download **Projectnativity.apk** below and install it on your Android/Google TV.
+          files: dist/Projectnativity.apk
