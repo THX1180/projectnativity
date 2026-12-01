@@ -34,7 +34,7 @@ object PreferencesManager {
     private const val KEY_CATALOG_URL = "pn_catalog_url"
 
     const val DEFAULT_CATALOG_URL =
-        "https://raw.githubusercontent.com/THX1180/projectnativity/main/catalog.json"
+        "https://raw.githubusercontent.com/THX1180/projectnativity/main/programme.txt"
 
     /** Set to true whenever a setting changes, so Projectivy can be told to fetch fresh films. */
     @Volatile
@@ -99,7 +99,7 @@ object PreferencesManager {
 
     /** Highest picture height to use (480, 720 or 1080). */
     var maxHeight: Int
-        get() = preferences.getInt(KEY_MAX_HEIGHT, 1080)
+        get() = preferences.getInt(KEY_MAX_HEIGHT, 720)
         set(value) {
             preferences.edit().putInt(KEY_MAX_HEIGHT, value).apply()
             dirty = true

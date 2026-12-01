@@ -73,7 +73,10 @@ object StreamResolver {
             mp4.isNotEmpty() -> mp4
             else -> progressive
         }
-        val best = pool.filter { it.height <= maxHeight }.maxByOrNull { it.height }
+        // Smooth playback matters more than the last bit of sharpness: prefer 30fps (or lower) streams
+        val fitting = pool.filter { it.height <= maxHeight }
+        val gentle = fitting.filter { it.fps in 1..30 }
+        val best = (if (gentle.isNotEmpty()) gentle else fitting).maxByOrNull { it.height }
             ?: pool.minByOrNull { it.height }
         if (best != null) return best.content
 

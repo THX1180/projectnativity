@@ -68,7 +68,7 @@
             <!-- Plugin activity called by Projectivy to configure it -->
             <meta-data
                 android:name="settingsActivity"
-                android:value=".SettingsActivity"/>
+                android:value="tv.projectivy.plugin.wallpaperprovider.sample.SettingsActivity"/>
 
             <!-- How long should Projectivy keep wallpapers before a new request -->
             <meta-data

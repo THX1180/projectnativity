@@ -1,0 +1,42 @@
+# Projectnativity programme
+# Lines starting with # are notes and are ignored.
+# == Collection name | short description
+# then one YouTube link per line (video or playlist), or  search: some words
+# add  | A nicer title  at the end of a line if you like.
+
+== A Dickens Christmas | Victorian streets, gas lamps and falling snow
+https://www.youtube.com/watch?v=e2T9eh8x-Xs | Muppet Christmas Carol–inspired Christmas Eve
+https://www.youtube.com/watch?v=n5k52nljRXY | Christmas Eve at Scrooge & Marley
+https://www.youtube.com/watch?v=j5ZoVNwamIA | Victorian London 1850s
+https://www.youtube.com/watch?v=SiS7vpEalTQ | Charles Dickens Christmas Ambience
+https://www.youtube.com/watch?v=VlNRFlrKHSo | Victorian Christmas Magic: Snowy Streets & Lanterns
+https://www.youtube.com/watch?v=ckl3g5m2xzg | Step Into 1850s London
+https://www.youtube.com/watch?v=7N1vYpwswb0 | Victorian Winter London Christmas Ambience
+
+== Snowy Villages | Cosy cottages, twinkling lights and quiet snowfall
+https://www.youtube.com/watch?v=B83vLKqqOac | Snowy Alpine Village at Night
+https://www.youtube.com/watch?v=b5hJcKKKroo | Cosy Snowy Christmas Village
+https://www.youtube.com/watch?v=D5WwpD7ujII | Winter Night by Christmas Village
+https://www.youtube.com/watch?v=GALK4C8EWoI | Cosy Snowy Winter Village Ambience
+https://www.youtube.com/watch?v=73kJaS3fSSA | Coziest Christmas Village Ambience
+https://www.youtube.com/watch?v=F1qfCWYGajI | Christmas Village Square Ambience
+https://www.youtube.com/watch?v=KBlHSWJIN50 | Christmas Train Through the Snowy Alpine Village
+https://www.youtube.com/watch?v=0b19mxv0l5E | Cosy Christmas Village, Snowy Ambience
+https://www.youtube.com/watch?v=-8hwHS0Fx5s | Cosy Snowy Street Ambience
+
+== The Yule Log | Crackling fires, stockings and glowing trees
+https://www.youtube.com/watch?v=mlT6uK8RmpA | Sparkling Christmas Tree Fireplace
+https://www.youtube.com/watch?v=eGo5UUU2LRY | Cosy Fireplace Ambience (Live 24/7)
+https://www.youtube.com/watch?v=sjaEjQBJTlg | Christmas Fireplace 4K
+https://www.youtube.com/watch?v=-au7sriMLCs | Cosy Christmas Fireplace Ambience
+https://www.youtube.com/watch?v=j1NXMwV7Dj0 | Christmas Fireplace 4K, No Music
+https://www.youtube.com/watch?v=LQUp0kIabuI | Winter Christmas Fire 4K
+https://www.youtube.com/watch?v=JmRuJ6MSm-k | Cosy Xmas Fireplace 4K
+https://www.youtube.com/watch?v=y3226OCRMNk | Cosy Christmas Fireplace & Festive Tree
+https://www.youtube.com/watch?v=-WtyH9BqSJs | Cosy Christmas Fireplace 4K
+https://www.youtube.com/watch?v=ZHWKqspZZHM | Yule Log with Falling Snow
+
+== Fresh from the Hearth | Always something new, found by searching YouTube
+search: cozy christmas ambience 4K | Cosy Christmas ambience
+search: christmas fireplace 4K no music | Christmas fireplace
+search: snowy christmas village ambience 4K | Snowy Christmas village

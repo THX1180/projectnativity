@@ -51,7 +51,12 @@ class WallpaperProviderService : Service() {
 
         // Try a few spare candidates, in case some films cannot be resolved
         val candidates = items.shuffled().take(target * 3)
-        val pool = Executors.newFixedThreadPool(3)
+        val pool = Executors.newFixedThreadPool(2) { r ->
+            Thread {
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+                r.run()
+            }
+        }
         val found = mutableListOf<Wallpaper>()
         try {
             val futures = candidates.map { item ->
