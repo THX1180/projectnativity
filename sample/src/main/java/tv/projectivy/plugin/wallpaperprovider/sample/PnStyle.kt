@@ -22,7 +22,7 @@ object PnLook {
 }
 
 class PnGuidanceStylist : GuidanceStylist() {
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup, guidance: Guidance): View {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, guidance: Guidance): View {
         val view = super.onCreateView(inflater, container, guidance)
         titleView?.let {
             it.setTextColor(PnLook.GOLD)
