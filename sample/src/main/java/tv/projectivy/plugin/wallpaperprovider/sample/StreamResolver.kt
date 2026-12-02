@@ -42,11 +42,11 @@ object StreamResolver {
 
     fun watchUrl(videoId: String) = "https://www.youtube.com/watch?v=$videoId"
 
-    fun resolve(pageUrl: String, maxHeight: Int): Resolved? {
+    fun resolve(pageUrl: String, maxHeight: Int, maxFps: Int): Resolved? {
         ensureInit()
         return try {
             val info = StreamInfo.getInfo(pageUrl)
-            val streamUrl = pickStream(info, maxHeight) ?: return null
+            val streamUrl = pickStream(info, maxHeight, maxFps) ?: return null
             Resolved(streamUrl, info.name ?: "", info.uploaderName, pageUrl)
         } catch (e: Exception) {
             Log.w(TAG, "Could not resolve $pageUrl", e)
@@ -54,7 +54,7 @@ object StreamResolver {
         }
     }
 
-    private fun pickStream(info: StreamInfo, maxHeight: Int): String? {
+    private fun pickStream(info: StreamInfo, maxHeight: Int, maxFps: Int): String? {
         // Live streams (e.g. 24/7 fireplaces) come as an HLS playlist
         if (info.streamType == StreamType.LIVE_STREAM) {
             val hls = info.hlsUrl
@@ -73,10 +73,11 @@ object StreamResolver {
             mp4.isNotEmpty() -> mp4
             else -> progressive
         }
-        // Smooth playback matters more than the last bit of sharpness: prefer 30fps (or lower) streams
+        // Best picture that fits the chosen height and frame rate (unknown frame rate counts as fine)
         val fitting = pool.filter { it.height <= maxHeight }
-        val gentle = fitting.filter { it.fps in 1..30 }
-        val best = (if (gentle.isNotEmpty()) gentle else fitting).maxByOrNull { it.height }
+        val smooth = fitting.filter { it.fps <= maxFps }
+        val best = (if (smooth.isNotEmpty()) smooth else fitting)
+            .maxWithOrNull(compareBy<VideoStream>({ it.height }, { it.fps }))
             ?: pool.minByOrNull { it.height }
         if (best != null) return best.content
 

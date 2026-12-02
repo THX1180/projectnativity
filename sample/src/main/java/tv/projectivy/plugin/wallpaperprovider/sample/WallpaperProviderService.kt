@@ -48,9 +48,10 @@ class WallpaperProviderService : Service() {
 
         val target = PreferencesManager.itemsPerGathering
         val maxHeight = PreferencesManager.maxHeight
+        val maxFps = PreferencesManager.maxFps
 
         // Try a few spare candidates, in case some films cannot be resolved
-        val candidates = items.shuffled().take(target * 3)
+        val candidates = items.shuffled().take(target + 4)
         val pool = Executors.newFixedThreadPool(2) { r ->
             Thread {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
@@ -60,9 +61,9 @@ class WallpaperProviderService : Service() {
         val found = mutableListOf<Wallpaper>()
         try {
             val futures = candidates.map { item ->
-                pool.submit(Callable<Wallpaper?> { toWallpaper(item, maxHeight) })
+                pool.submit(Callable<Wallpaper?> { toWallpaper(item, maxHeight, maxFps) })
             }
-            val deadline = System.currentTimeMillis() + 60_000L
+            val deadline = System.currentTimeMillis() + 100_000L
             for (future in futures) {
                 if (found.size >= target) break
                 val remaining = deadline - System.currentTimeMillis()
@@ -79,7 +80,15 @@ class WallpaperProviderService : Service() {
         return found
     }
 
-    private fun toWallpaper(item: CatalogItem, maxHeight: Int): Wallpaper? {
+    private fun toWallpaper(item: CatalogItem, maxHeight: Int, maxFps: Int): Wallpaper? {
+        // Fixed videos are remembered for a while, so gathering again after a settings visit is quick
+        val cacheKey = "${item.key()}@$maxHeight/$maxFps"
+        if (item.type == "video") {
+            recent[cacheKey]?.let { (time, wallpaper) ->
+                if (System.currentTimeMillis() - time < RECENT_MS) return wallpaper
+            }
+        }
+
         val pageUrl = when (item.type) {
             "video" -> StreamResolver.watchUrl(item.id)
             "playlist" -> StreamResolver.randomPlaylistVideo(item.id)
@@ -87,8 +96,8 @@ class WallpaperProviderService : Service() {
             else -> null
         } ?: return null
 
-        val resolved = StreamResolver.resolve(pageUrl, maxHeight) ?: return null
-        return Wallpaper(
+        val resolved = StreamResolver.resolve(pageUrl, maxHeight, maxFps) ?: return null
+        val made = Wallpaper(
             uri = resolved.streamUrl,
             type = WallpaperType.VIDEO,
             displayMode = WallpaperDisplayMode.CROP,
@@ -97,9 +106,13 @@ class WallpaperProviderService : Service() {
             author = resolved.author,
             actionUri = resolved.pageUrl
         )
+        if (item.type == "video") recent[cacheKey] = System.currentTimeMillis() to made
+        return made
     }
 
     companion object {
         private const val TAG = "PnService"
+        private const val RECENT_MS = 2L * 60 * 60 * 1000   // stream links last ~6h; reuse for 2h
+        private val recent = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Wallpaper>>()
     }
 }

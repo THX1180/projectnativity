@@ -26,7 +26,7 @@
     <string name="removed">Removed</string>
 
     <string name="stave_quality">Stave Four · Picture Quality</string>
-    <string name="stave_quality_desc">Up to %1$s (select to change)</string>
+    <string name="stave_quality_desc">Up to %1$s (select to change; 60fps needs a stronger box)</string>
 
     <string name="stave_count">Stave Five · Films per Gathering</string>
     <string name="stave_count_desc">%1$s films at a time (select to change)</string>

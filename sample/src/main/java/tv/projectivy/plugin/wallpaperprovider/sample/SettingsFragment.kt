@@ -65,7 +65,7 @@ class SettingsFragment : PnStepFragment() {
         )
     }
 
-    private fun qualityText(): String = getString(R.string.stave_quality_desc, "${PreferencesManager.maxHeight}p")
+    private fun qualityText(): String = getString(R.string.stave_quality_desc, "${PreferencesManager.maxHeight}p · ${PreferencesManager.maxFps}fps")
     private fun countText(): String = getString(R.string.stave_count_desc, PreferencesManager.itemsPerGathering.toString())
 
     private fun toast(resId: Int, vararg args: Any) {
@@ -83,13 +83,15 @@ class SettingsFragment : PnStepFragment() {
             ID_PROGRAMME -> GuidedStepSupportFragment.add(parentFragmentManager, CategoriesFragment.newInstance(false))
             ID_BROWSE -> GuidedStepSupportFragment.add(parentFragmentManager, CategoriesFragment.newInstance(true))
             ID_QUALITY -> {
-                val options = listOf(480, 720, 1080)
-                val next = options[(options.indexOf(PreferencesManager.maxHeight) + 1) % options.size]
-                PreferencesManager.maxHeight = next
+                val options = listOf(480 to 30, 720 to 30, 720 to 60, 1080 to 30, 1080 to 60)
+                val now = PreferencesManager.maxHeight to PreferencesManager.maxFps
+                val next = options[(options.indexOf(now) + 1) % options.size]
+                PreferencesManager.maxHeight = next.first
+                PreferencesManager.maxFps = next.second
                 updateDescription(ID_QUALITY, qualityText())
             }
             ID_COUNT -> {
-                val options = listOf(3, 6, 10)
+                val options = listOf(6, 10, 20, 30)
                 val next = options[(options.indexOf(PreferencesManager.itemsPerGathering) + 1) % options.size]
                 PreferencesManager.itemsPerGathering = next
                 updateDescription(ID_COUNT, countText())

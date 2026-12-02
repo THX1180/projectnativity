@@ -30,6 +30,7 @@ object PreferencesManager {
     private const val KEY_HIDDEN_ITEMS = "pn_hidden_items"
     private const val KEY_USER_ITEMS = "pn_user_items"
     private const val KEY_MAX_HEIGHT = "pn_max_height"
+    private const val KEY_MAX_FPS = "pn_max_fps"
     private const val KEY_ITEMS_PER_GATHERING = "pn_items_per_gathering"
     private const val KEY_CATALOG_URL = "pn_catalog_url"
 
@@ -105,9 +106,17 @@ object PreferencesManager {
             dirty = true
         }
 
+    /** Highest frame rate to use (30 or 60). */
+    var maxFps: Int
+        get() = preferences.getInt(KEY_MAX_FPS, 30)
+        set(value) {
+            preferences.edit().putInt(KEY_MAX_FPS, value).apply()
+            dirty = true
+        }
+
     /** How many films are gathered each time Projectivy asks. */
     var itemsPerGathering: Int
-        get() = preferences.getInt(KEY_ITEMS_PER_GATHERING, 6)
+        get() = preferences.getInt(KEY_ITEMS_PER_GATHERING, 20)
         set(value) {
             preferences.edit().putInt(KEY_ITEMS_PER_GATHERING, value).apply()
             dirty = true
