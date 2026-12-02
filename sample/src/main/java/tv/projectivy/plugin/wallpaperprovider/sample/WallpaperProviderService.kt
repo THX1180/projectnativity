@@ -51,8 +51,11 @@ class WallpaperProviderService : Service() {
         val maxFps = PreferencesManager.maxFps
 
         // Try a few spare candidates, in case some films cannot be resolved
-        val candidates = items.shuffled().take(target + 4)
-        val pool = Executors.newFixedThreadPool(2) { r ->
+        val all = PreferencesManager.shuffle.not() || target <= 0     // in order, or "All": gather everything
+        val ordered = if (PreferencesManager.shuffle) items.shuffled() else items
+        val candidates = if (all) ordered else ordered.take(target + 4)
+        val wanted = if (all) Int.MAX_VALUE else target
+        val pool = Executors.newFixedThreadPool(if (all) 3 else 2) { r ->
             Thread {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
                 r.run()
@@ -65,7 +68,7 @@ class WallpaperProviderService : Service() {
             }
             val deadline = System.currentTimeMillis() + 100_000L
             for (future in futures) {
-                if (found.size >= target) break
+                if (found.size >= wanted) break
                 val remaining = deadline - System.currentTimeMillis()
                 if (remaining <= 0) break
                 try {
@@ -75,7 +78,8 @@ class WallpaperProviderService : Service() {
                 }
             }
         } finally {
-            pool.shutdownNow()
+            // "All" keeps resolving in the background, so the next gathering is quick and complete
+            if (all) pool.shutdown() else pool.shutdownNow()
         }
         return found
     }

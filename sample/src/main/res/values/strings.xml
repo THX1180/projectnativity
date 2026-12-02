@@ -28,10 +28,19 @@
     <string name="stave_quality">Stave Four · Picture Quality</string>
     <string name="stave_quality_desc">Up to %1$s (select to change; 60fps needs a stronger box)</string>
 
-    <string name="stave_count">Stave Five · Films per Gathering</string>
+    <string name="stave_order">Stave Five · Play Order</string>
+    <string name="order_shuffle">Shuffled: a random mix every time (select to change)</string>
+    <string name="order_in_order">In order: the whole programme as written, top to bottom (select to change)</string>
+
+    <string name="stave_solo">Stave Six · Play One Collection</string>
+    <string name="solo_all">All ticked collections (select to change)</string>
+    <string name="solo_one">Only “%1$s” (select to change)</string>
+
+    <string name="stave_count_all">All the films, every time (select to change; may take a minute or two to load)</string>
+    <string name="stave_count">Stave Seven · Films per Gathering</string>
     <string name="stave_count_desc">%1$s films at a time (select to change)</string>
 
-    <string name="stave_refresh">Stave Six · Fetch the Latest Programme</string>
+    <string name="stave_refresh">Stave Eight · Fetch the Latest Programme</string>
     <string name="stave_refresh_desc">Download the newest list of films from the author</string>
     <string name="refreshing">Fetching the latest programme…</string>
     <string name="refreshed">The programme is up to date</string>
