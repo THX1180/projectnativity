@@ -37,19 +37,50 @@ object StreamResolver {
         val streamUrl: String,
         val title: String,
         val author: String?,
-        val pageUrl: String
+        val pageUrl: String,
+        val fromMemory: Boolean = false
     )
+
+    private const val FAIL_MS = 60L * 60 * 1000   // a film that failed is left alone for an hour
+    private val failures = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val firstError = java.util.concurrent.atomic.AtomicReference<String?>(null)
+
+    fun resetErrors() = firstError.set(null)
+    fun firstErrorText(): String? = firstError.get()
+    private fun noteError(text: String) {
+        firstError.compareAndSet(null, text.take(90))
+    }
 
     fun watchUrl(videoId: String) = "https://www.youtube.com/watch?v=$videoId"
 
     fun resolve(pageUrl: String, maxHeight: Int, maxFps: Int): Resolved? {
         ensureInit()
+        val key = "$pageUrl@$maxHeight/$maxFps"
+        LinkCache.get(key)?.let {
+            return Resolved(it.streamUrl, it.title, it.author, it.pageUrl, fromMemory = true)
+        }
+        failures[pageUrl]?.let { time ->
+            if (System.currentTimeMillis() - time < FAIL_MS) {
+                noteError("skipped, failed recently: $pageUrl")
+                return null
+            }
+        }
         return try {
             val info = StreamInfo.getInfo(pageUrl)
-            val streamUrl = pickStream(info, maxHeight, maxFps) ?: return null
-            Resolved(streamUrl, info.name ?: "", info.uploaderName, pageUrl)
+            val streamUrl = pickStream(info, maxHeight, maxFps)
+            if (streamUrl == null) {
+                failures[pageUrl] = System.currentTimeMillis()
+                noteError("no playable stream: $pageUrl")
+                return null
+            }
+            val resolved = Resolved(streamUrl, info.name ?: "", info.uploaderName, pageUrl)
+            LinkCache.put(key, resolved)
+            failures.remove(pageUrl)
+            resolved
         } catch (e: Exception) {
             Log.w(TAG, "Could not resolve $pageUrl", e)
+            failures[pageUrl] = System.currentTimeMillis()
+            noteError("${e.javaClass.simpleName}: ${e.message ?: ""}")
             null
         }
     }

@@ -47,12 +47,25 @@ class SettingsFragment : PnStepFragment() {
                 .title(R.string.stave_quality).description(qualityText()).build()
         )
         actions.add(
+            GuidedAction.Builder(ctx).id(ID_ORDER)
+                .title(R.string.stave_order).description(orderText()).build()
+        )
+        actions.add(
+            GuidedAction.Builder(ctx).id(ID_SOLO)
+                .title(R.string.stave_solo).description(soloText()).build()
+        )
+        actions.add(
             GuidedAction.Builder(ctx).id(ID_COUNT)
                 .title(R.string.stave_count).description(countText()).build()
         )
         actions.add(
             GuidedAction.Builder(ctx).id(ID_REFRESH)
                 .title(R.string.stave_refresh).description(R.string.stave_refresh_desc).build()
+        )
+        actions.add(
+            GuidedAction.Builder(ctx).id(ID_REPORT)
+                .title(R.string.stave_report).description(reportText())
+                .multilineDescription(true).build()
         )
         actions.add(
             GuidedAction.Builder(ctx).id(ID_CATALOG_URL)
@@ -66,7 +79,22 @@ class SettingsFragment : PnStepFragment() {
     }
 
     private fun qualityText(): String = getString(R.string.stave_quality_desc, "${PreferencesManager.maxHeight}p · ${PreferencesManager.maxFps}fps")
-    private fun countText(): String = getString(R.string.stave_count_desc, PreferencesManager.itemsPerGathering.toString())
+    private fun countText(): String =
+        if (PreferencesManager.itemsPerGathering <= 0) getString(R.string.stave_count_all)
+        else getString(R.string.stave_count_desc, PreferencesManager.itemsPerGathering.toString())
+
+    private fun reportText(): String =
+        PreferencesManager.lastReport.ifBlank { getString(R.string.report_none) }
+
+    private fun orderText(): String =
+        getString(if (PreferencesManager.shuffle) R.string.order_shuffle else R.string.order_in_order)
+
+    private fun soloText(): String {
+        val id = PreferencesManager.soloCategory
+        val name = CatalogRepository.categories(requireContext(), allowNetwork = false)
+            .firstOrNull { it.id == id }?.name
+        return if (name == null) getString(R.string.solo_all) else getString(R.string.solo_one, name)
+    }
 
     private fun toast(resId: Int, vararg args: Any) {
         Toast.makeText(requireContext(), getString(resId, *args), Toast.LENGTH_LONG).show()
@@ -91,11 +119,22 @@ class SettingsFragment : PnStepFragment() {
                 updateDescription(ID_QUALITY, qualityText())
             }
             ID_COUNT -> {
-                val options = listOf(6, 10, 20, 30)
+                val options = listOf(6, 10, 20, 30, 0)
                 val next = options[(options.indexOf(PreferencesManager.itemsPerGathering) + 1) % options.size]
                 PreferencesManager.itemsPerGathering = next
                 updateDescription(ID_COUNT, countText())
             }
+            ID_ORDER -> {
+                PreferencesManager.shuffle = !PreferencesManager.shuffle
+                updateDescription(ID_ORDER, orderText())
+            }
+            ID_SOLO -> {
+                val ids = listOf("") + CatalogRepository.categories(requireContext(), allowNetwork = false).map { it.id }
+                val next = ids[(ids.indexOf(PreferencesManager.soloCategory) + 1) % ids.size]
+                PreferencesManager.soloCategory = next
+                updateDescription(ID_SOLO, soloText())
+            }
+            ID_REPORT -> updateDescription(ID_REPORT, reportText())
             ID_REFRESH -> {
                 toast(R.string.refreshing)
                 val appContext = requireContext().applicationContext
@@ -161,5 +200,8 @@ class SettingsFragment : PnStepFragment() {
         private const val ID_COUNT = 5L
         private const val ID_REFRESH = 6L
         private const val ID_CATALOG_URL = 7L
+        private const val ID_ORDER = 8L
+        private const val ID_SOLO = 9L
+        private const val ID_REPORT = 10L
     }
 }

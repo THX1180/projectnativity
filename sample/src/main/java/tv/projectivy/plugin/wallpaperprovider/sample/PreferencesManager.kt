@@ -31,8 +31,11 @@ object PreferencesManager {
     private const val KEY_USER_ITEMS = "pn_user_items"
     private const val KEY_MAX_HEIGHT = "pn_max_height"
     private const val KEY_MAX_FPS = "pn_max_fps"
+    private const val KEY_SHUFFLE = "pn_shuffle"
+    private const val KEY_SOLO = "pn_solo"
     private const val KEY_ITEMS_PER_GATHERING = "pn_items_per_gathering"
     private const val KEY_CATALOG_URL = "pn_catalog_url"
+    private const val KEY_LAST_REPORT = "pn_last_report"
 
     const val DEFAULT_CATALOG_URL =
         "https://raw.githubusercontent.com/THX1180/projectnativity/main/programme.txt"
@@ -114,12 +117,35 @@ object PreferencesManager {
             dirty = true
         }
 
+    /** True: films in random order. False: the programme in its written order. */
+    var shuffle: Boolean
+        get() = preferences.getBoolean(KEY_SHUFFLE, true)
+        set(value) {
+            preferences.edit().putBoolean(KEY_SHUFFLE, value).apply()
+            dirty = true
+        }
+
+    /** Id of the one collection to play on its own, or empty to play all ticked collections. */
+    var soloCategory: String
+        get() = preferences.getString(KEY_SOLO, "") ?: ""
+        set(value) {
+            preferences.edit().putString(KEY_SOLO, value).apply()
+            dirty = true
+        }
+
     /** How many films are gathered each time Projectivy asks. */
     var itemsPerGathering: Int
         get() = preferences.getInt(KEY_ITEMS_PER_GATHERING, 20)
         set(value) {
             preferences.edit().putInt(KEY_ITEMS_PER_GATHERING, value).apply()
             dirty = true
+        }
+
+    /** A one-line note about the most recent gathering, shown on the settings page. */
+    var lastReport: String
+        get() = preferences.getString(KEY_LAST_REPORT, "") ?: ""
+        set(value) {
+            preferences.edit().putString(KEY_LAST_REPORT, value).apply()
         }
 
     var catalogUrl: String

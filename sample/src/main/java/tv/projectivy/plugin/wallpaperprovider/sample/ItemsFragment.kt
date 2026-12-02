@@ -15,10 +15,12 @@ class ItemsFragment : PnStepFragment() {
         get() = category.id == CatalogRepository.MINE_ID
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        // Must be done BEFORE super.onCreate: the base class builds the action list inside it
+        PreferencesManager.init(requireContext())
         val id = arguments?.getString(ARG_CATEGORY)
         category = CatalogRepository.categories(requireContext(), allowNetwork = false)
             .firstOrNull { it.id == id } ?: CatalogCategory()
+        super.onCreate(savedInstanceState)
     }
 
     override fun onCreateGuidance(savedInstanceState: Bundle?): Guidance {
@@ -65,7 +67,7 @@ class ItemsFragment : PnStepFragment() {
             actions = actions.filter { it.id != action.id }
         } else {
             val set = PreferencesManager.hiddenItems.toMutableSet()
-            if (item.key() in set) set.remove(item.key()) else set.add(item.key())
+            if (action.isChecked) set.remove(item.key()) else set.add(item.key())
             PreferencesManager.hiddenItems = set
         }
     }
