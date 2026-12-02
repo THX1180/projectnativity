@@ -17,9 +17,8 @@ class CategoriesFragment : PnStepFragment() {
     private var categories: List<CatalogCategory> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Must be read BEFORE super.onCreate: the base class builds the action list inside it
-        browse = arguments?.getBoolean(ARG_BROWSE) ?: false
         super.onCreate(savedInstanceState)
+        browse = arguments?.getBoolean(ARG_BROWSE) ?: false
     }
 
     override fun onCreateGuidance(savedInstanceState: Bundle?): Guidance {
@@ -59,9 +58,9 @@ class CategoriesFragment : PnStepFragment() {
         if (browse) {
             GuidedStepSupportFragment.add(parentFragmentManager, ItemsFragment.newInstance(category.id))
         } else {
-            // The tick on screen has already flipped; save whatever it now shows
+            // Each click flips the saved state, in step with the tick shown on screen
             val set = PreferencesManager.disabledCategories.toMutableSet()
-            if (action.isChecked) set.remove(category.id) else set.add(category.id)
+            if (category.id in set) set.remove(category.id) else set.add(category.id)
             PreferencesManager.disabledCategories = set
         }
     }

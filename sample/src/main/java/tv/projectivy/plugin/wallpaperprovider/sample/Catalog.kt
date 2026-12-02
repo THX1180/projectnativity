@@ -122,11 +122,8 @@ object CatalogRepository {
     fun enabledItems(context: Context, allowNetwork: Boolean): List<CatalogItem> {
         val disabled = PreferencesManager.disabledCategories
         val hidden = PreferencesManager.hiddenItems
-        val all = categories(context, allowNetwork)
-        val solo = PreferencesManager.soloCategory
-        val chosen = if (solo.isNotEmpty() && all.any { it.id == solo }) all.filter { it.id == solo }
-        else all.filter { it.id !in disabled }
-        return chosen
+        return categories(context, allowNetwork)
+            .filter { it.id !in disabled }
             .flatMap { it.items }
             .filter { it.key() !in hidden }
             .distinctBy { it.key() }
