@@ -116,35 +116,63 @@ object StreamResolver {
         return if (!hls.isNullOrEmpty()) hls else null
     }
 
-    /** Picks a random video address from a playlist. */
-    fun randomPlaylistVideo(playlistId: String): String? {
+    /** Playlists give up to this many films each gathering; searches give fewer. */
+    const val PER_PLAYLIST = 10
+    const val PER_SEARCH = 5
+
+    /**
+     * Page addresses for one programme entry. A video is itself; a playlist or a search
+     * gives several films (a few spares are included in case some cannot be played).
+     */
+    fun pageUrls(item: CatalogItem, shuffle: Boolean): List<String> {
         ensureInit()
-        return try {
-            val info = PlaylistInfo.getInfo("https://www.youtube.com/playlist?list=$playlistId")
-            info.relatedItems
-                .filter { it.duration < 0 || it.duration >= 60 }
-                .randomOrNull()?.url
-        } catch (e: Exception) {
-            Log.w(TAG, "Playlist failed: $playlistId", e)
-            null
+        return when (item.type) {
+            "video" -> listOf(watchUrl(item.id))
+            "playlist" -> playlistVideos(item.id, shuffle)
+            "search" -> searchVideos(item.id, shuffle)
+            else -> emptyList()
         }
     }
 
-    /** Picks a random, reasonably long video from a YouTube search. */
-    fun randomSearchVideo(query: String): String? {
-        ensureInit()
+    fun wanted(item: CatalogItem): Int = when (item.type) {
+        "playlist" -> PER_PLAYLIST
+        "search" -> PER_SEARCH
+        else -> 1
+    }
+
+    private fun playlistVideos(playlistId: String, shuffle: Boolean): List<String> {
+        return try {
+            val info = PlaylistInfo.getInfo("https://www.youtube.com/playlist?list=$playlistId")
+            val urls = info.relatedItems
+                .filter { it.duration < 0 || it.duration >= 60 }
+                .map { it.url }
+            if (urls.isEmpty()) noteError("playlist $playlistId gave no films")
+            val chosen = if (shuffle) urls.shuffled() else urls
+            chosen.take(PER_PLAYLIST + 4)
+        } catch (e: Exception) {
+            Log.w(TAG, "Playlist failed: $playlistId", e)
+            noteError("playlist: ${e.javaClass.simpleName}: ${e.message ?: ""}")
+            emptyList()
+        }
+    }
+
+    private fun searchVideos(query: String, shuffle: Boolean): List<String> {
         return try {
             val service = ServiceList.YouTube
             val handler = service.searchQHFactory.fromQuery(query, listOf("videos"), "")
             val info = SearchInfo.getInfo(service, handler)
-            info.relatedItems
+            val urls = info.relatedItems
                 .filterIsInstance<StreamInfoItem>()
-                .filter { it.streamType == StreamType.LIVE_STREAM || it.duration >= 120 }
-                .take(15)
-                .randomOrNull()?.url
+                .filter { it.streamType == StreamType.LIVE_STREAM || it.duration < 0 || it.duration >= 120 }
+                .take(20)
+                .map { it.url }
+            if (urls.isEmpty()) noteError("search \"$query\" gave no usable films")
+            val chosen = if (shuffle) urls.shuffled() else urls
+            chosen.take(PER_SEARCH + 4)
         } catch (e: Exception) {
             Log.w(TAG, "Search failed: $query", e)
-            null
+            noteError("search: ${e.javaClass.simpleName}: ${e.message ?: ""}")
+            emptyList()
         }
     }
 

@@ -63,6 +63,11 @@ class SettingsFragment : PnStepFragment() {
                 .title(R.string.stave_refresh).description(R.string.stave_refresh_desc).build()
         )
         actions.add(
+            GuidedAction.Builder(ctx).id(ID_ATMOS)
+                .title(R.string.stave_atmosphere).description(atmosphereText())
+                .multilineDescription(true).build()
+        )
+        actions.add(
             GuidedAction.Builder(ctx).id(ID_REPORT)
                 .title(R.string.stave_report).description(reportText())
                 .multilineDescription(true).build()
@@ -82,6 +87,14 @@ class SettingsFragment : PnStepFragment() {
     private fun countText(): String =
         if (PreferencesManager.itemsPerGathering <= 0) getString(R.string.stave_count_all)
         else getString(R.string.stave_count_desc, PreferencesManager.itemsPerGathering.toString())
+
+    private fun atmosphereText(): String = getString(
+        when (PreferencesManager.atmosphere) {
+            0 -> R.string.atmosphere_off
+            1 -> R.string.atmosphere_quiet
+            else -> R.string.atmosphere_full
+        }
+    )
 
     private fun reportText(): String =
         PreferencesManager.lastReport.ifBlank { getString(R.string.report_none) }
@@ -133,6 +146,16 @@ class SettingsFragment : PnStepFragment() {
                 val next = ids[(ids.indexOf(PreferencesManager.soloCategory) + 1) % ids.size]
                 PreferencesManager.soloCategory = next
                 updateDescription(ID_SOLO, soloText())
+            }
+            ID_ATMOS -> {
+                // full -> no music -> everything off -> full again
+                PreferencesManager.atmosphere = when (PreferencesManager.atmosphere) {
+                    2 -> 1
+                    1 -> 0
+                    else -> 2
+                }
+                updateDescription(ID_ATMOS, atmosphereText())
+                (activity as? SettingsActivity)?.applyAtmosphere()
             }
             ID_REPORT -> updateDescription(ID_REPORT, reportText())
             ID_REFRESH -> {
@@ -203,5 +226,6 @@ class SettingsFragment : PnStepFragment() {
         private const val ID_ORDER = 8L
         private const val ID_SOLO = 9L
         private const val ID_REPORT = 10L
+        private const val ID_ATMOS = 11L
     }
 }

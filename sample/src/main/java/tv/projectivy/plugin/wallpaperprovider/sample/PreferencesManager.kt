@@ -36,6 +36,7 @@ object PreferencesManager {
     private const val KEY_ITEMS_PER_GATHERING = "pn_items_per_gathering"
     private const val KEY_CATALOG_URL = "pn_catalog_url"
     private const val KEY_LAST_REPORT = "pn_last_report"
+    private const val KEY_ATMOSPHERE = "pn_atmosphere"
 
     const val DEFAULT_CATALOG_URL =
         "https://raw.githubusercontent.com/THX1180/projectnativity/main/programme.txt"
@@ -139,6 +140,13 @@ object PreferencesManager {
         set(value) {
             preferences.edit().putInt(KEY_ITEMS_PER_GATHERING, value).apply()
             dirty = true
+        }
+
+    /** 2 = snow, slideshow, golden glow and music; 1 = the same without music; 0 = plain and quiet. */
+    var atmosphere: Int
+        get() = preferences.getInt(KEY_ATMOSPHERE, 2)
+        set(value) {
+            preferences.edit().putInt(KEY_ATMOSPHERE, value).apply()
         }
 
     /** A one-line note about the most recent gathering, shown on the settings page. */

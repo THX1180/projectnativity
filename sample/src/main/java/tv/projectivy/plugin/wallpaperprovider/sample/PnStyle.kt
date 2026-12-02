@@ -51,6 +51,8 @@ class PnActionsStylist : GuidedActionsStylist() {
             it.setTextColor(PnLook.PARCHMENT)
             it.typeface = PnLook.SERIF
         }
+        // The golden glow that follows the selection
+        vh.itemView.background = PnGlisten(vh.itemView.resources.displayMetrics.density)
     }
 }
 

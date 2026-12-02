@@ -16,7 +16,7 @@
     <string name="stave_browse_desc">Look inside a collection and hide single films</string>
     <string name="browse_guidance">Choose a collection to see its films. Untick any film you would rather not see.</string>
     <string name="items_guidance">Untick a film to hide it. Tick it again to bring it back.</string>
-    <string name="mine_guidance">These are the films you added. Select one to remove it for good.</string>
+    <string name="mine_guidance">These are the films you added. Tap a film twice to delete it for good.</string>
 
     <string name="stave_add">Stave Three · Add Your Own</string>
     <string name="stave_add_desc">Paste a YouTube video or playlist link, or type words to search</string>
@@ -24,6 +24,8 @@
     <string name="add_duplicate">That one is already in your collection</string>
     <string name="add_failed">Sorry, that does not look like a YouTube link or a search phrase</string>
     <string name="removed">Removed</string>
+    <string name="tap_to_delete">Tap to delete</string>
+    <string name="tap_again_to_delete">⚠ Tap again to delete this for good (tap another to cancel)</string>
 
     <string name="stave_quality">Stave Four · Picture Quality</string>
     <string name="stave_quality_desc">Up to %1$s (select to change; 60fps needs a stronger box)</string>
@@ -45,6 +47,11 @@
     <string name="refreshing">Fetching the latest programme…</string>
     <string name="refreshed">The programme is up to date</string>
     <string name="refresh_failed">Could not reach the author’s list. Using the one you already have.</string>
+
+    <string name="stave_atmosphere">Stave Nine · Atmosphere</string>
+    <string name="atmosphere_full">Snow, slideshow, golden glow and soft music (select to change)</string>
+    <string name="atmosphere_quiet">Snow, slideshow and golden glow, without music (select to change)</string>
+    <string name="atmosphere_off">All plain and quiet (select to change)</string>
 
     <string name="stave_report">Notes · Last Gathering</string>
     <string name="report_none">No gathering yet. Select to refresh this note after Projectivy has gathered films.</string>

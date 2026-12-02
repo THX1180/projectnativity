@@ -76,11 +76,10 @@ class WallpaperProviderService : Service() {
         var done = 0
         var fromMemory = 0
         try {
-            val completion = ExecutorCompletionService<Triple<Int, Wallpaper?, Boolean>>(pool)
+            val completion = ExecutorCompletionService<Pair<Int, List<Pair<Wallpaper, Boolean>>>>(pool)
             candidates.forEachIndexed { index, item ->
                 completion.submit(Callable {
-                    val made = toWallpaper(item, maxHeight, maxFps)
-                    Triple(index, made?.first, made?.second ?: false)
+                    index to toWallpapers(item, maxHeight, maxFps, PreferencesManager.shuffle)
                 })
             }
             // "All" may not finish in one go; what is done is remembered, so the next gathering has more
@@ -91,12 +90,11 @@ class WallpaperProviderService : Service() {
                 val future = completion.poll(remaining, TimeUnit.MILLISECONDS) ?: break
                 done++
                 try {
-                    val (index, wallpaper, memory) = future.get()
-                    if (wallpaper != null) {
+                    val (index, made) = future.get()
+                    if (made.isEmpty()) failed++
+                    for ((wallpaper, memory) in made) {
                         results.add(index to wallpaper)
                         if (memory) fromMemory++
-                    } else {
-                        failed++
                     }
                 } catch (e: Exception) {
                     failed++
@@ -114,32 +112,34 @@ class WallpaperProviderService : Service() {
         val clock = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
         val error = StreamResolver.firstErrorText()
         PreferencesManager.lastReport =
-            "Last gathering ($clock): ${found.size} of ${candidates.size} films in ${seconds}s, " +
-                "$failed failed, $notFinished not finished, $fromMemory from memory. " +
+            "Last gathering ($clock): ${found.size} films from ${candidates.size - failed - notFinished} of ${candidates.size} entries in ${seconds}s, " +
+                "$failed entries gave nothing, $notFinished not finished, $fromMemory films from memory. " +
                 "First error: ${error ?: "none"}"
         return found
     }
 
-    /** Returns the wallpaper and whether it came from memory, or null if it failed. */
-    private fun toWallpaper(item: CatalogItem, maxHeight: Int, maxFps: Int): Pair<Wallpaper, Boolean>? {
-        val pageUrl = when (item.type) {
-            "video" -> StreamResolver.watchUrl(item.id)
-            "playlist" -> StreamResolver.randomPlaylistVideo(item.id)
-            "search" -> StreamResolver.randomSearchVideo(item.id)
-            else -> null
-        } ?: return null
-
-        val resolved = StreamResolver.resolve(pageUrl, maxHeight, maxFps) ?: return null
-        val made = Wallpaper(
-            uri = resolved.streamUrl,
-            type = WallpaperType.VIDEO,
-            displayMode = WallpaperDisplayMode.CROP,
-            title = resolved.title,
-            source = "YouTube",
-            author = resolved.author,
-            actionUri = resolved.pageUrl
-        )
-        return made to resolved.fromMemory
+    /** The films for one programme entry (a playlist or search gives several), each with "came from memory". */
+    private fun toWallpapers(item: CatalogItem, maxHeight: Int, maxFps: Int, shuffle: Boolean): List<Pair<Wallpaper, Boolean>> {
+        val urls = StreamResolver.pageUrls(item, shuffle)
+        val goal = StreamResolver.wanted(item)
+        val out = mutableListOf<Pair<Wallpaper, Boolean>>()
+        for (pageUrl in urls) {
+            if (out.size >= goal) break
+            if (Thread.currentThread().isInterrupted) break
+            val resolved = StreamResolver.resolve(pageUrl, maxHeight, maxFps) ?: continue
+            out.add(
+                Wallpaper(
+                    uri = resolved.streamUrl,
+                    type = WallpaperType.VIDEO,
+                    displayMode = WallpaperDisplayMode.CROP,
+                    title = resolved.title,
+                    source = "YouTube",
+                    author = resolved.author,
+                    actionUri = resolved.pageUrl
+                ) to resolved.fromMemory
+            )
+        }
+        return out
     }
 
     companion object {

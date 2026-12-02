@@ -10,6 +10,7 @@ import androidx.leanback.widget.GuidedAction
 class ItemsFragment : PnStepFragment() {
 
     private var category = CatalogCategory()
+    private var pendingKey: String? = null     // in "My Collection": the film waiting for a second tap
 
     private val isMine: Boolean
         get() = category.id == CatalogRepository.MINE_ID
@@ -40,6 +41,16 @@ class ItemsFragment : PnStepFragment() {
         }
     )
 
+    private fun describe(item: CatalogItem): String =
+        if (isMine) "${typeLabel(item)} · ${getString(R.string.tap_to_delete)}" else typeLabel(item)
+
+    private fun setDescription(index: Int, text: String) {
+        val action = actions.firstOrNull { it.id == index.toLong() } ?: return
+        action.description = text
+        val position = actions.indexOf(action)
+        if (position >= 0) notifyActionChanged(position)
+    }
+
     override fun onCreateActions(actions: MutableList<GuidedAction>, savedInstanceState: Bundle?) {
         val ctx = requireContext()
         PreferencesManager.init(ctx)
@@ -50,7 +61,7 @@ class ItemsFragment : PnStepFragment() {
             val builder = GuidedAction.Builder(ctx)
                 .id(index.toLong())
                 .title(title)
-                .description(typeLabel(item))
+                .description(describe(item))
             if (!isMine) {
                 builder.checkSetId(GuidedAction.CHECKBOX_CHECK_SET_ID)
                     .checked(item.key() !in hidden)
@@ -62,9 +73,19 @@ class ItemsFragment : PnStepFragment() {
     override fun onGuidedActionClicked(action: GuidedAction) {
         val item = category.items.getOrNull(action.id.toInt()) ?: return
         if (isMine) {
-            PreferencesManager.removeUserItem(item.key())
-            Toast.makeText(requireContext(), R.string.removed, Toast.LENGTH_SHORT).show()
-            actions = actions.filter { it.id != action.id }
+            if (pendingKey == item.key()) {
+                // Second tap on the same film: remove it for good
+                pendingKey = null
+                PreferencesManager.removeUserItem(item.key())
+                Toast.makeText(requireContext(), R.string.removed, Toast.LENGTH_SHORT).show()
+                actions = actions.filter { it.id != action.id }
+            } else {
+                // First tap: warn, and reset any other film that was waiting
+                val previous = pendingKey?.let { key -> category.items.indexOfFirst { it.key() == key } } ?: -1
+                if (previous >= 0) setDescription(previous, describe(category.items[previous]))
+                pendingKey = item.key()
+                setDescription(action.id.toInt(), getString(R.string.tap_again_to_delete))
+            }
         } else {
             val set = PreferencesManager.hiddenItems.toMutableSet()
             if (action.isChecked) set.remove(item.key()) else set.add(item.key())

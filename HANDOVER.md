@@ -35,3 +35,15 @@ Next steps:
 - Settings shows "Notes · Last Gathering" diagnostic line.
 - In-order mode now only means the programme order (first N films), not 'gather everything'.
 - Quality breakage cause still unidentified; awaiting user's description.
+
+## Update: v1.0.6 (built, untested)
+User confirmed v1.0.5 mostly works. Fixes in v1.0.6:
+- Playlists now give up to 10 films, searches up to 5 per gathering (was 1 random film per entry, so playlists repeated one video and failed searches gave 0). Spares are tried if some fail; search errors are recorded in the diagnostic line.
+- "My Collection": Tap to delete label, and a second tap is needed to confirm.
+- "Fresh from the Hearth" (3 searches) picks new random films on every gathering, by design.
+
+## Update: v1.0.7 (built, untested)
+- New cleaner TV banner (wreath + readable gold title + tagline) generated with PIL; launcher icon unchanged.
+- Settings atmosphere: `PnAtmosphereView` (slideshow of programme film thumbnails from i.ytimg.com, cached in filesDir/slides, vignette, 48 falling snowflakes, ~30fps), `PnGlisten` (gold glow + sheen + glints on focused rows), `PnMusic` (original synthesised music-box loop `res/raw/pn_ambient.ogg`, ~96s, plays only while settings are open, fades in).
+- "Stave Nine · Atmosphere" cycles: full -> no music -> all off (pref `pn_atmosphere`, default 2).
+- SettingsActivity now hosts the fragment in `R.id.pn_container` on top of the atmosphere view.
