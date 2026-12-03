@@ -66,4 +66,9 @@ open class PnStepFragment : GuidedStepSupportFragment() {
 
     // Instant cuts between pages: the sliding transition made two pages ghost over each other
     override fun onProvideFragmentTransitions() {}
+
+    override fun onResume() {
+        super.onResume()
+        (activity as? SettingsActivity)?.tidyPages()
+    }
 }

@@ -1,6 +1,6 @@
 <resources>
     <string name="plugin_name">Projectnativity</string>
-    <string name="plugin_description">“I will honour Christmas in my heart, and try to keep it all the year.”\n\nCozy Christmas videos from YouTube, playing gently behind your launcher. Free, ad-free, and made with love for the Projectivy community.</string>
+    <string name="plugin_description">“I will honour Christmas in my heart, and try to keep it all the year.”\n\nChoose a collection, can take up to one minute to load...</string>
     <string name="plugin_uuid">8ba1e6cc-a2a4-4c81-a038-1c8991871c0a</string>
 
     <string name="projectivy_not_installed">Warning, this plugin requires Projectivy Launcher which does not seem to be installed.</string>

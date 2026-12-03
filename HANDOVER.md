@@ -39,3 +39,7 @@ User's new feedback overrode section 4 above: keep playlist/search (try to fix, 
 - New FAQ page: `FaqFragment.kt`, texts in `strings.xml` arrays `faq_questions`/`faq_answers` (keep in sync with features).
 - "Fresh from the Hearth" (search collection) removed from both programme files (per earlier "ditch search" feedback); the user's live GitHub `programme.txt` must be re-uploaded for it to disappear on devices. Can be restored if wanted.
 - To check next: overlap gone? glow readable? Stave Three adds working? FAQ readable on TV?
+
+## Update: v1.0.9 (versionCode 10) — untested
+- Overlap truly fixed this time (v1.0.8 screenshot still showed pages ghosting): leanback `add()` keeps old pages in the view tree, and the transparent step background let them show. `SettingsActivity.tidyPages()` (called from `PnStepFragment.onResume` and a back-stack listener) sets every `PnStepFragment` view INVISIBLE except the top one.
+- Front page text now: quote + "Choose a collection, can take up to one minute to load..." (`plugin_description`).

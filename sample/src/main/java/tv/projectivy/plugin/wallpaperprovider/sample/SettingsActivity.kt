@@ -32,9 +32,21 @@ class SettingsActivity : FragmentActivity() {
         root.addView(container, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         setContentView(root)
 
+        // Only the newest page may be visible; the ones beneath it are hidden so they cannot ghost through
+        supportFragmentManager.addOnBackStackChangedListener { root.post { tidyPages() } }
+
         val fragment: GuidedStepSupportFragment = SettingsFragment()
         if (savedInstanceState == null) {
             GuidedStepSupportFragment.addAsRoot(this, fragment, R.id.pn_container)
+        }
+    }
+
+    /** Hides every settings page except the top one. */
+    fun tidyPages() {
+        val pages = supportFragmentManager.fragments.filterIsInstance<PnStepFragment>().filter { it.isAdded }
+        val top = pages.lastOrNull()
+        for (page in pages) {
+            page.view?.visibility = if (page === top) android.view.View.VISIBLE else android.view.View.INVISIBLE
         }
     }
 
