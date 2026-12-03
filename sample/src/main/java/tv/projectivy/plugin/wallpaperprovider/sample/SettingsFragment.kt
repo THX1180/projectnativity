@@ -51,10 +51,6 @@ class SettingsFragment : PnStepFragment() {
                 .title(R.string.stave_order).description(orderText()).build()
         )
         actions.add(
-            GuidedAction.Builder(ctx).id(ID_SOLO)
-                .title(R.string.stave_solo).description(soloText()).build()
-        )
-        actions.add(
             GuidedAction.Builder(ctx).id(ID_COUNT)
                 .title(R.string.stave_count).description(countText()).build()
         )
@@ -102,13 +98,6 @@ class SettingsFragment : PnStepFragment() {
     private fun orderText(): String =
         getString(if (PreferencesManager.shuffle) R.string.order_shuffle else R.string.order_in_order)
 
-    private fun soloText(): String {
-        val id = PreferencesManager.soloCategory
-        val name = CatalogRepository.categories(requireContext(), allowNetwork = false)
-            .firstOrNull { it.id == id }?.name
-        return if (name == null) getString(R.string.solo_all) else getString(R.string.solo_one, name)
-    }
-
     private fun toast(resId: Int, vararg args: Any) {
         Toast.makeText(requireContext(), getString(resId, *args), Toast.LENGTH_LONG).show()
     }
@@ -141,12 +130,6 @@ class SettingsFragment : PnStepFragment() {
             ID_ORDER -> {
                 PreferencesManager.shuffle = !PreferencesManager.shuffle
                 updateDescription(ID_ORDER, orderText())
-            }
-            ID_SOLO -> {
-                val ids = listOf("") + CatalogRepository.categories(requireContext(), allowNetwork = false).map { it.id }
-                val next = ids[(ids.indexOf(PreferencesManager.soloCategory) + 1) % ids.size]
-                PreferencesManager.soloCategory = next
-                updateDescription(ID_SOLO, soloText())
             }
             ID_ATMOS -> {
                 // on <-> off

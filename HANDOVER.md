@@ -56,3 +56,9 @@ If the problem remains: check Stave Four quality setting, Stave Seven count, and
 ## Update: v1.0.12 (versionCode 13) — untested
 Goal: Projectivy sometimes got an empty/short list right after settings changes (gather takes ~26s). Added `BatchMemory.kt` (last finished batch + settings signature on disk, TTL 4.5h) and `provideVideos()` in `WallpaperProviderService`: (1) same signature -> return saved batch instantly, background refresh if >30 min old; (2) settings changed but >= min(count,8) links already in LinkCache -> instant batch from `StreamResolver.remembered()`, refresh in background; (3) else normal gather. `gatherVideos()` saves its result to BatchMemory. Background refresh is single-flight (`refreshing`). Video resolve code itself untouched (still v1.0.7).
 Collections kept as-is (user asked; I advised against removing them).
+
+## Update: v1.0.13 (versionCode 14)
+User found that Stave Six (Play One Collection) was the culprit for Projectivy not getting the full list; only "All ticked collections" worked. Cause not reproduced. Removed Stave Six entirely (ticking one collection in Stave One does the same); `soloCategory` pref still exists but `CatalogRepository.enabledItems` ignores it. Staves renumbered: Seven->Six (Videos per Gathering), Eight->Seven (Fetch Programme), Nine->Eight (Atmosphere). FAQ updated.
+
+## Update: v1.0.14 (versionCode 15)
+Removed the sweeping sheen from `PnGlisten` (user: "remove the shimmer"). Kept gold wash, edge, twinkling glints (+ sparkles), snow and slideshow.

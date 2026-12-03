@@ -34,21 +34,18 @@
     <string name="order_shuffle">Shuffled: a random mix every time (select to change)</string>
     <string name="order_in_order">In order: the programme as written, from the top (select to change)</string>
 
-    <string name="stave_solo">Stave Six · Play One Collection</string>
-    <string name="solo_all">All ticked collections (select to change)</string>
-    <string name="solo_one">Only “%1$s” (select to change)</string>
 
     <string name="stave_count_all">All the videos, every time (select to change; may take a minute or two to load)</string>
-    <string name="stave_count">Stave Seven · Videos per Gathering</string>
+    <string name="stave_count">Stave Six · Videos per Gathering</string>
     <string name="stave_count_desc">%1$s videos at a time (select to change)</string>
 
-    <string name="stave_refresh">Stave Eight · Fetch the Latest Programme</string>
+    <string name="stave_refresh">Stave Seven · Fetch the Latest Programme</string>
     <string name="stave_refresh_desc">Download the newest list of videos from the author</string>
     <string name="refreshing">Fetching the latest programme…</string>
     <string name="refreshed">The programme is up to date</string>
     <string name="refresh_failed">Could not reach the author’s list. Using the one you already have.</string>
 
-    <string name="stave_atmosphere">Stave Nine · Atmosphere</string>
+    <string name="stave_atmosphere">Stave Eight · Atmosphere</string>
     <string name="atmosphere_on">Snow, slideshow and golden glow are on (select to change)</string>
     <string name="atmosphere_off">All plain and quiet (select to change)</string>
 
@@ -78,10 +75,9 @@
         <item>Stave Three · Add Your Own (Buggy!)</item>
         <item>Stave Four · Picture Quality</item>
         <item>Stave Five · Play Order</item>
-        <item>Stave Six · Play One Collection</item>
-        <item>Stave Seven · Videos per Gathering</item>
-        <item>Stave Eight · Fetch the Latest Programme</item>
-        <item>Stave Nine · Atmosphere</item>
+        <item>Stave Six · Videos per Gathering</item>
+        <item>Stave Seven · Fetch the Latest Programme</item>
+        <item>Stave Eight · Atmosphere</item>
         <item>The wallpaper doesn’t change or stays black.</item>
         <item>A video fails or won’t play.</item>
         <item>Is it free? Does it show ads?</item>
@@ -95,7 +91,6 @@
         <item>Select it, type or paste a YouTube video link, then press Done. Single video links work best. Playlist links and search words are experimental and may give nothing at times. Added items appear in “My Collection” under Browse &amp; Tidy. If something won’t play, check the “Notes · Last Gathering” line to see why.</item>
         <item>Select to cycle through 480p, 720p and 1080p, at 30 or 60 frames a second. 1080p at 60fps looks best but needs a stronger box. If the picture stutters or the video takes long to start, step down a level.</item>
         <item>Shuffled picks a random mix each time. In order plays the programme as written, from the top.</item>
-        <item>Select to cycle through the collections and play just one of them. Choose “All ticked collections” to go back to normal.</item>
         <item>A gathering is the batch of videos Projectivy asks for, then cycles through. A smaller number loads faster. “All” loads everything and may take a minute or two.</item>
         <item>Downloads the newest list of videos from the author, so dead or new videos are updated without a new app. Your own collection is always kept.</item>
         <item>Switches the falling snow, the slideshow and the golden glow on this settings screen on or off. It only affects these menus, not your wallpaper. Turn it off if the menus feel slow.</item>
