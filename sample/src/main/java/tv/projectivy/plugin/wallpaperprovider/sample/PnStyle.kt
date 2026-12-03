@@ -1,6 +1,7 @@
 package tv.projectivy.plugin.wallpaperprovider.sample
 
 import android.graphics.Color
+import android.os.Build
 import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.View
@@ -53,6 +54,8 @@ class PnActionsStylist : GuidedActionsStylist() {
         }
         // The golden glow that follows the selection
         vh.itemView.background = PnGlisten(vh.itemView.resources.displayMetrics.density)
+        // Leanback paints a pale white wash over the focused row; remove it so the text stays readable
+        if (Build.VERSION.SDK_INT >= 23) vh.itemView.foreground = null
     }
 }
 
@@ -60,4 +63,7 @@ class PnActionsStylist : GuidedActionsStylist() {
 open class PnStepFragment : GuidedStepSupportFragment() {
     override fun onCreateGuidanceStylist(): GuidanceStylist = PnGuidanceStylist()
     override fun onCreateActionsStylist(): GuidedActionsStylist = PnActionsStylist()
+
+    // Instant cuts between pages: the sliding transition made two pages ghost over each other
+    override fun onProvideFragmentTransitions() {}
 }

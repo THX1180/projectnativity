@@ -144,7 +144,7 @@ object PreferencesManager {
 
     /** 2 = snow, slideshow, golden glow and music; 1 = the same without music; 0 = plain and quiet. */
     var atmosphere: Int
-        get() = preferences.getInt(KEY_ATMOSPHERE, 2)
+        get() = preferences.getInt(KEY_ATMOSPHERE, 1)
         set(value) {
             preferences.edit().putInt(KEY_ATMOSPHERE, value).apply()
         }

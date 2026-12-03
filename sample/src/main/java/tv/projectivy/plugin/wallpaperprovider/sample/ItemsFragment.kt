@@ -6,11 +6,11 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.leanback.widget.GuidanceStylist.Guidance
 import androidx.leanback.widget.GuidedAction
 
-/** The individual films of one collection. Untick to hide; in "My Collection", select to remove. */
+/** The individual videos of one collection. Untick to hide; in "My Collection", select to remove. */
 class ItemsFragment : PnStepFragment() {
 
     private var category = CatalogCategory()
-    private var pendingKey: String? = null     // in "My Collection": the film waiting for a second tap
+    private var pendingKey: String? = null     // in "My Collection": the video waiting for a second tap
 
     private val isMine: Boolean
         get() = category.id == CatalogRepository.MINE_ID
@@ -74,13 +74,13 @@ class ItemsFragment : PnStepFragment() {
         val item = category.items.getOrNull(action.id.toInt()) ?: return
         if (isMine) {
             if (pendingKey == item.key()) {
-                // Second tap on the same film: remove it for good
+                // Second tap on the same video: remove it for good
                 pendingKey = null
                 PreferencesManager.removeUserItem(item.key())
                 Toast.makeText(requireContext(), R.string.removed, Toast.LENGTH_SHORT).show()
                 actions = actions.filter { it.id != action.id }
             } else {
-                // First tap: warn, and reset any other film that was waiting
+                // First tap: warn, and reset any other video that was waiting
                 val previous = pendingKey?.let { key -> category.items.indexOfFirst { it.key() == key } } ?: -1
                 if (previous >= 0) setDescription(previous, describe(category.items[previous]))
                 pendingKey = item.key()

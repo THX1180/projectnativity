@@ -1,6 +1,6 @@
 <resources>
     <string name="plugin_name">Projectnativity</string>
-    <string name="plugin_description">“I will honour Christmas in my heart, and try to keep it all the year.”\n\nCosy Christmas films from YouTube, drifting gently behind your launcher. Free, ad-free, and made with love for the Projectivy community.</string>
+    <string name="plugin_description">“I will honour Christmas in my heart, and try to keep it all the year.”\n\nCozy Christmas videos from YouTube, playing gently behind your launcher. Free, ad-free, and made with love for the Projectivy community.</string>
     <string name="plugin_uuid">8ba1e6cc-a2a4-4c81-a038-1c8991871c0a</string>
 
     <string name="projectivy_not_installed">Warning, this plugin requires Projectivy Launcher which does not seem to be installed.</string>
@@ -13,13 +13,13 @@
     <string name="programme_guidance">Tick the collections you would like to see behind your launcher. Untick any you would rather leave out.</string>
 
     <string name="stave_browse">Stave Two · Browse &amp; Tidy</string>
-    <string name="stave_browse_desc">Look inside a collection and hide single films</string>
-    <string name="browse_guidance">Choose a collection to see its films. Untick any film you would rather not see.</string>
-    <string name="items_guidance">Untick a film to hide it. Tick it again to bring it back.</string>
-    <string name="mine_guidance">These are the films you added. Tap a film twice to delete it for good.</string>
+    <string name="stave_browse_desc">Look inside a collection and hide single videos</string>
+    <string name="browse_guidance">Choose a collection to see its videos. Untick any video you would rather not see.</string>
+    <string name="items_guidance">Untick a video to hide it. Tick it again to bring it back.</string>
+    <string name="mine_guidance">These are the videos you added. Tap a video twice to delete it for good.</string>
 
-    <string name="stave_add">Stave Three · Add Your Own</string>
-    <string name="stave_add_desc">Paste a YouTube video or playlist link, or type words to search</string>
+    <string name="stave_add">Stave Three · Add Your Own  ⚠ Buggy!</string>
+    <string name="stave_add_desc">Paste a YouTube video or playlist link, or type words to search (experimental)</string>
     <string name="add_done">Added to My Collection</string>
     <string name="add_duplicate">That one is already in your collection</string>
     <string name="add_failed">Sorry, that does not look like a YouTube link or a search phrase</string>
@@ -38,31 +38,69 @@
     <string name="solo_all">All ticked collections (select to change)</string>
     <string name="solo_one">Only “%1$s” (select to change)</string>
 
-    <string name="stave_count_all">All the films, every time (select to change; may take a minute or two to load)</string>
-    <string name="stave_count">Stave Seven · Films per Gathering</string>
-    <string name="stave_count_desc">%1$s films at a time (select to change)</string>
+    <string name="stave_count_all">All the videos, every time (select to change; may take a minute or two to load)</string>
+    <string name="stave_count">Stave Seven · Videos per Gathering</string>
+    <string name="stave_count_desc">%1$s videos at a time (select to change)</string>
 
     <string name="stave_refresh">Stave Eight · Fetch the Latest Programme</string>
-    <string name="stave_refresh_desc">Download the newest list of films from the author</string>
+    <string name="stave_refresh_desc">Download the newest list of videos from the author</string>
     <string name="refreshing">Fetching the latest programme…</string>
     <string name="refreshed">The programme is up to date</string>
     <string name="refresh_failed">Could not reach the author’s list. Using the one you already have.</string>
 
     <string name="stave_atmosphere">Stave Nine · Atmosphere</string>
-    <string name="atmosphere_full">Snow, slideshow, golden glow and soft music (select to change)</string>
-    <string name="atmosphere_quiet">Snow, slideshow and golden glow, without music (select to change)</string>
+    <string name="atmosphere_on">Snow, slideshow and golden glow are on (select to change)</string>
     <string name="atmosphere_off">All plain and quiet (select to change)</string>
 
+    <string name="stave_faq">FAQ · How to Use Projectnativity</string>
+    <string name="stave_faq_desc">Questions and answers (select to open)</string>
+    <string name="faq_title">FAQ</string>
+    <string name="faq_guidance">Use the up and down arrows to read every question. Press Back to return.</string>
+
     <string name="stave_report">Notes · Last Gathering</string>
-    <string name="report_none">No gathering yet. Select to refresh this note after Projectivy has gathered films.</string>
+    <string name="report_none">No gathering yet. Select to refresh this note after Projectivy has gathered videos.</string>
 
     <string name="stave_catalog">Advanced · Programme Address</string>
 
     <string name="my_collection">My Collection</string>
-    <string name="my_collection_desc">Films you added yourself</string>
-    <string name="film_count">%1$d films</string>
+    <string name="my_collection_desc">Videos you added yourself</string>
 
     <string name="type_video">YouTube video</string>
     <string name="type_playlist">YouTube playlist</string>
     <string name="type_search">YouTube search</string>
+
+    <string-array name="faq_questions">
+        <item>What is Projectnativity?</item>
+        <item>How do I switch it on?</item>
+        <item>Why is there no sound?</item>
+        <item>Stave One · The Programme</item>
+        <item>Stave Two · Browse &amp; Tidy</item>
+        <item>Stave Three · Add Your Own (Buggy!)</item>
+        <item>Stave Four · Picture Quality</item>
+        <item>Stave Five · Play Order</item>
+        <item>Stave Six · Play One Collection</item>
+        <item>Stave Seven · Videos per Gathering</item>
+        <item>Stave Eight · Fetch the Latest Programme</item>
+        <item>Stave Nine · Atmosphere</item>
+        <item>The wallpaper doesn’t change or stays black.</item>
+        <item>A video fails or won’t play.</item>
+        <item>Is it free? Does it show ads?</item>
+    </string-array>
+    <string-array name="faq_answers">
+        <item>A free Christmas video wallpaper for Projectivy Launcher. It streams cozy Christmas videos from YouTube behind your launcher: villages, fireplaces, snowfall and more. Nothing is downloaded to keep; it plays over your internet connection.</item>
+        <item>Open Projectivy, then Settings → Appearance → Wallpaper → Launcher wallpaper, and choose Projectnativity. Come back to this screen any time to change things. If you can’t find it, check that Projectivy is up to date.</item>
+        <item>Sound is controlled by Projectivy, not by this plugin. In Projectivy’s wallpaper settings you can switch the video sound on or off and choose a transition between videos.</item>
+        <item>This lists the collections of videos. Tick the ones you want behind your launcher and untick the ones you don’t. At least one should stay ticked.</item>
+        <item>Open a collection to see its individual videos. Untick a video to hide it, tick it again to bring it back. Under “My Collection” (videos you added yourself), select a video twice to delete it for good.</item>
+        <item>Select it, type or paste a YouTube video link, then press Done. Single video links work best. Playlist links and search words are experimental and may give nothing at times. Added items appear in “My Collection” under Browse &amp; Tidy. If something won’t play, check the “Notes · Last Gathering” line to see why.</item>
+        <item>Select to cycle through 480p, 720p and 1080p, at 30 or 60 frames a second. 1080p at 60fps looks best but needs a stronger box. If the picture stutters or the video takes long to start, step down a level.</item>
+        <item>Shuffled picks a random mix each time. In order plays the programme as written, from the top.</item>
+        <item>Select to cycle through the collections and play just one of them. Choose “All ticked collections” to go back to normal.</item>
+        <item>A gathering is the batch of videos Projectivy asks for, then cycles through. A smaller number loads faster. “All” loads everything and may take a minute or two.</item>
+        <item>Downloads the newest list of videos from the author, so dead or new videos are updated without a new app. Your own collection is always kept.</item>
+        <item>Switches the falling snow, the slideshow and the golden glow on this settings screen on or off. It only affects these menus, not your wallpaper. Turn it off if the menus feel slow.</item>
+        <item>Wait a minute: the first gathering can take a while. Check that your TV box is online. Open “Notes · Last Gathering” and select it to refresh the note; it says how many videos were found and the first error. Leaving the settings tells Projectivy to gather again after you change something.</item>
+        <item>YouTube sometimes removes videos or changes how they are served. Failed videos are skipped and tried again after about 15 minutes. Hide a dead video under Browse &amp; Tidy, or use Fetch the Latest Programme to get a fresh list.</item>
+        <item>It is free and shows no ads of its own. Videos come straight from YouTube and belong to their creators.</item>
+    </string-array>
 </resources>

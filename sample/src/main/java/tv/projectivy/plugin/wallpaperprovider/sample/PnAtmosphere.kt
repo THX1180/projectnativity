@@ -9,8 +9,6 @@ import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.Shader
-import android.media.AudioAttributes
-import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -23,7 +21,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
- * The Christmas atmosphere behind the settings: a slow slideshow of the programme's own films,
+ * The Christmas atmosphere behind the settings: a slow slideshow of the programme's own videos,
  * a dark vignette, and gently falling snow. One light view, about 30 frames a second.
  */
 class PnAtmosphereView(context: Context) : View(context) {
@@ -160,9 +158,10 @@ class PnAtmosphereView(context: Context) : View(context) {
     }
 }
 
-/** Fetches a handful of the programme's own film pictures, and keeps them for next time. */
+/** Fetches a handful of the programme's own video pictures, and keeps them for next time. */
 object PnSlides {
     private const val TAG = "PnSlides"
+    private val NO_PICTURE = setOf("sjaEjQBJTlg", "j1NXMwV7Dj0", "LQUp0kIabuI", "JmRuJ6MSm-k", "-WtyH9BqSJs")
     @Volatile
     private var running = false
 
@@ -177,6 +176,8 @@ object PnSlides {
                 val ids = CatalogRepository.categories(app, allowNetwork = false)
                     .flatMap { it.items }
                     .filter { it.type == "video" }
+                    // pictures with "4K" printed on them look wrong in the slideshow
+                    .filter { !it.title.contains("4k", ignoreCase = true) && it.id !in NO_PICTURE }
                     .map { it.id }
                     .distinct()
                     .shuffled()
@@ -221,55 +222,5 @@ object PnSlides {
             }
         }
         return null
-    }
-}
-
-/** A quiet music-box loop, played only while the settings are open. */
-object PnMusic {
-    private const val TARGET_VOLUME = 0.55f
-    private var player: MediaPlayer? = null
-    private val handler = Handler(Looper.getMainLooper())
-    private var volume = 0f
-
-    private val fadeStep = object : Runnable {
-        override fun run() {
-            val p = player ?: return
-            volume = (volume + 0.02f).coerceAtMost(TARGET_VOLUME)
-            try { p.setVolume(volume, volume) } catch (_: Exception) {}
-            if (volume < TARGET_VOLUME) handler.postDelayed(this, 100)
-        }
-    }
-
-    fun start(context: Context) {
-        if (player != null) return
-        try {
-            val p = MediaPlayer.create(
-                context.applicationContext, R.raw.pn_ambient,
-                // the attributes are given here so that it plays as ordinary media
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(), 0
-            ) ?: return
-            p.isLooping = true
-            volume = 0f
-            p.setVolume(0f, 0f)
-            p.start()
-            player = p
-            handler.post(fadeStep)
-        } catch (e: Exception) {
-            Log.w("PnMusic", "Music could not start", e)
-            player = null
-        }
-    }
-
-    fun stop() {
-        handler.removeCallbacks(fadeStep)
-        try {
-            player?.let {
-                if (it.isPlaying) it.stop()
-                it.release()
-            }
-        } catch (_: Exception) {
-        }
-        player = null
     }
 }

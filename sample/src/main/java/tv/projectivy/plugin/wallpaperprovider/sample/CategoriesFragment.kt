@@ -9,7 +9,7 @@ import androidx.leanback.widget.GuidedAction
 /**
  * Two uses, one screen:
  *  - "The Programme": tick or untick whole collections
- *  - "Browse & Tidy": pick a collection to look at its individual films
+ *  - "Browse & Tidy": pick a collection to look at its individual videos
  */
 class CategoriesFragment : PnStepFragment() {
 
@@ -38,8 +38,7 @@ class CategoriesFragment : PnStepFragment() {
         val disabled = PreferencesManager.disabledCategories
 
         categories.forEachIndexed { index, category ->
-            val films = getString(R.string.film_count, category.items.size)
-            val description = if (category.description.isBlank()) films else "$films · ${category.description}"
+            val description = category.description
             val builder = GuidedAction.Builder(ctx)
                 .id(index.toLong())
                 .title(category.name)

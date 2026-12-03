@@ -8,7 +8,7 @@ import androidx.leanback.app.GuidedStepSupportFragment
 import androidx.leanback.widget.GuidanceStylist.Guidance
 import androidx.leanback.widget.GuidedAction
 
-/** The front page of the settings: the six staves. */
+/** The front page of the settings. */
 class SettingsFragment : PnStepFragment() {
 
     override fun onCreateGuidance(savedInstanceState: Bundle?): Guidance {
@@ -68,6 +68,11 @@ class SettingsFragment : PnStepFragment() {
                 .multilineDescription(true).build()
         )
         actions.add(
+            GuidedAction.Builder(ctx).id(ID_FAQ)
+                .title(R.string.stave_faq).description(R.string.stave_faq_desc)
+                .hasNext(true).build()
+        )
+        actions.add(
             GuidedAction.Builder(ctx).id(ID_REPORT)
                 .title(R.string.stave_report).description(reportText())
                 .multilineDescription(true).build()
@@ -88,13 +93,8 @@ class SettingsFragment : PnStepFragment() {
         if (PreferencesManager.itemsPerGathering <= 0) getString(R.string.stave_count_all)
         else getString(R.string.stave_count_desc, PreferencesManager.itemsPerGathering.toString())
 
-    private fun atmosphereText(): String = getString(
-        when (PreferencesManager.atmosphere) {
-            0 -> R.string.atmosphere_off
-            1 -> R.string.atmosphere_quiet
-            else -> R.string.atmosphere_full
-        }
-    )
+    private fun atmosphereText(): String =
+        getString(if (PreferencesManager.atmosphere > 0) R.string.atmosphere_on else R.string.atmosphere_off)
 
     private fun reportText(): String =
         PreferencesManager.lastReport.ifBlank { getString(R.string.report_none) }
@@ -123,6 +123,7 @@ class SettingsFragment : PnStepFragment() {
         when (action.id) {
             ID_PROGRAMME -> GuidedStepSupportFragment.add(parentFragmentManager, CategoriesFragment.newInstance(false))
             ID_BROWSE -> GuidedStepSupportFragment.add(parentFragmentManager, CategoriesFragment.newInstance(true))
+            ID_FAQ -> GuidedStepSupportFragment.add(parentFragmentManager, FaqFragment())
             ID_QUALITY -> {
                 val options = listOf(480 to 30, 720 to 30, 720 to 60, 1080 to 30, 1080 to 60)
                 val now = PreferencesManager.maxHeight to PreferencesManager.maxFps
@@ -148,12 +149,8 @@ class SettingsFragment : PnStepFragment() {
                 updateDescription(ID_SOLO, soloText())
             }
             ID_ATMOS -> {
-                // full -> no music -> everything off -> full again
-                PreferencesManager.atmosphere = when (PreferencesManager.atmosphere) {
-                    2 -> 1
-                    1 -> 0
-                    else -> 2
-                }
+                // on <-> off
+                PreferencesManager.atmosphere = if (PreferencesManager.atmosphere > 0) 0 else 1
                 updateDescription(ID_ATMOS, atmosphereText())
                 (activity as? SettingsActivity)?.applyAtmosphere()
             }
@@ -227,5 +224,6 @@ class SettingsFragment : PnStepFragment() {
         private const val ID_SOLO = 9L
         private const val ID_REPORT = 10L
         private const val ID_ATMOS = 11L
+        private const val ID_FAQ = 12L
     }
 }

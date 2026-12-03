@@ -32,6 +32,7 @@ class PnGlisten(private val density: Float) : Drawable() {
     private val matrix = Matrix()
 
     private val washPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val basePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(160, 4, 30, 14) }
     private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PnLook.GOLD }
     private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -83,7 +84,7 @@ class PnGlisten(private val density: Float) : Drawable() {
         clip.addRoundRect(rect, radius, radius, Path.Direction.CW)
         washPaint.shader = LinearGradient(
             rect.left, 0f, rect.right, 0f,
-            intArrayOf(Color.argb(105, 242, 207, 122), Color.argb(46, 242, 207, 122), Color.argb(14, 242, 207, 122)),
+            intArrayOf(Color.argb(70, 242, 207, 122), Color.argb(34, 242, 207, 122), Color.argb(10, 242, 207, 122)),
             floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
         )
         sheenWidth = max(60f * density, rect.width() * 0.22f)
@@ -98,6 +99,7 @@ class PnGlisten(private val density: Float) : Drawable() {
     override fun draw(canvas: Canvas) {
         if (!focused || rect.isEmpty) return
         val radius = max(6f * density, rect.height() * 0.12f)
+        canvas.drawRoundRect(rect, radius, radius, basePaint)
         canvas.drawRoundRect(rect, radius, radius, washPaint)
         // bright gold edge on the left
         canvas.drawRoundRect(rect.left, rect.top + 3 * density, rect.left + 3.5f * density, rect.bottom - 3 * density, 2f * density, 2f * density, edgePaint)

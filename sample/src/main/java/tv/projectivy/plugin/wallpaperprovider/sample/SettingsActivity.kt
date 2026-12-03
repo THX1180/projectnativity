@@ -43,7 +43,7 @@ class SettingsActivity : FragmentActivity() {
         applyAtmosphere()
     }
 
-    /** Switches the snow, slideshow and music on or off to match the setting. */
+    /** Switches the snow and slideshow on or off to match the setting. */
     fun applyAtmosphere() {
         val mode = PreferencesManager.atmosphere
         atmosphere?.setEffects(mode > 0)
@@ -51,14 +51,12 @@ class SettingsActivity : FragmentActivity() {
             slidesRequested = true
             PnSlides.load(this) { bitmap -> atmosphere?.addSlide(bitmap) }
         }
-        if (mode >= 2) PnMusic.start(this) else PnMusic.stop()
     }
 
     override fun onStop() {
         super.onStop()
-        PnMusic.stop()
         atmosphere?.setEffects(false)
-        // When leaving the settings, tell Projectivy to gather films again if something changed
+        // When leaving the settings, tell Projectivy to gather videos again if something changed
         if (PreferencesManager.dirty) {
             PreferencesManager.dirty = false
             requestWallpaperUpdate()

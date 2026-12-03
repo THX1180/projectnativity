@@ -41,8 +41,14 @@ object StreamResolver {
         val fromMemory: Boolean = false
     )
 
-    private const val FAIL_MS = 60L * 60 * 1000   // a film that failed is left alone for an hour
-    private val failures = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private const val FAIL_MS = 15L * 60 * 1000   // a video that failed is left alone for 15 minutes
+    private class Failure(val time: Long, val reason: String)
+    private val failures = java.util.concurrent.ConcurrentHashMap<String, Failure>()
+
+    // Playlists and searches are remembered for a while, so they are not asked for again and again
+    private const val LIST_TTL_MS = 30L * 60 * 1000
+    private class Listing(val time: Long, val urls: List<String>)
+    private val listings = java.util.concurrent.ConcurrentHashMap<String, Listing>()
     private val firstError = java.util.concurrent.atomic.AtomicReference<String?>(null)
 
     fun resetErrors() = firstError.set(null)
@@ -59,9 +65,9 @@ object StreamResolver {
         LinkCache.get(key)?.let {
             return Resolved(it.streamUrl, it.title, it.author, it.pageUrl, fromMemory = true)
         }
-        failures[pageUrl]?.let { time ->
-            if (System.currentTimeMillis() - time < FAIL_MS) {
-                noteError("skipped, failed recently: $pageUrl")
+        failures[pageUrl]?.let { f ->
+            if (System.currentTimeMillis() - f.time < FAIL_MS) {
+                noteError("${f.reason} (${pageUrl.substringAfter("v=")}, tried earlier)")
                 return null
             }
         }
@@ -69,8 +75,8 @@ object StreamResolver {
             val info = StreamInfo.getInfo(pageUrl)
             val streamUrl = pickStream(info, maxHeight, maxFps)
             if (streamUrl == null) {
-                failures[pageUrl] = System.currentTimeMillis()
-                noteError("no playable stream: $pageUrl")
+                failures[pageUrl] = Failure(System.currentTimeMillis(), "no playable stream")
+                noteError("no playable stream: ${pageUrl.substringAfter("v=")}")
                 return null
             }
             val resolved = Resolved(streamUrl, info.name ?: "", info.uploaderName, pageUrl)
@@ -79,8 +85,9 @@ object StreamResolver {
             resolved
         } catch (e: Exception) {
             Log.w(TAG, "Could not resolve $pageUrl", e)
-            failures[pageUrl] = System.currentTimeMillis()
-            noteError("${e.javaClass.simpleName}: ${e.message ?: ""}")
+            val reason = "${e.javaClass.simpleName}: ${e.message ?: ""}".take(90)
+            failures[pageUrl] = Failure(System.currentTimeMillis(), reason)
+            noteError(reason)
             null
         }
     }
@@ -116,20 +123,20 @@ object StreamResolver {
         return if (!hls.isNullOrEmpty()) hls else null
     }
 
-    /** Playlists give up to this many films each gathering; searches give fewer. */
+    /** Playlists give up to this many videos each gathering; searches give fewer. */
     const val PER_PLAYLIST = 10
     const val PER_SEARCH = 5
 
     /**
      * Page addresses for one programme entry. A video is itself; a playlist or a search
-     * gives several films (a few spares are included in case some cannot be played).
+     * gives several videos (a few spares are included in case some cannot be played).
      */
     fun pageUrls(item: CatalogItem, shuffle: Boolean): List<String> {
         ensureInit()
         return when (item.type) {
             "video" -> listOf(watchUrl(item.id))
-            "playlist" -> playlistVideos(item.id, shuffle)
-            "search" -> searchVideos(item.id, shuffle)
+            "playlist" -> remembered("playlist:${item.id}", shuffle, PER_PLAYLIST + 4) { playlistVideos(item.id) }
+            "search" -> remembered("search:${item.id}", shuffle, PER_SEARCH + 4) { searchVideos(item.id) }
             else -> emptyList()
         }
     }
@@ -140,15 +147,28 @@ object StreamResolver {
         else -> 1
     }
 
-    private fun playlistVideos(playlistId: String, shuffle: Boolean): List<String> {
+    private fun remembered(key: String, shuffle: Boolean, take: Int, fetch: () -> List<String>): List<String> {
+        val now = System.currentTimeMillis()
+        var urls = listings[key]?.takeIf { now - it.time < LIST_TTL_MS }?.urls
+        if (urls == null) {
+            urls = fetch()
+            if (urls.isEmpty()) {   // one more try after a short pause
+                try { Thread.sleep(1500) } catch (_: InterruptedException) { return emptyList() }
+                urls = fetch()
+            }
+            if (urls.isNotEmpty()) listings[key] = Listing(now, urls)
+        }
+        return (if (shuffle) urls.shuffled() else urls).take(take)
+    }
+
+    private fun playlistVideos(playlistId: String): List<String> {
         return try {
             val info = PlaylistInfo.getInfo("https://www.youtube.com/playlist?list=$playlistId")
             val urls = info.relatedItems
                 .filter { it.duration < 0 || it.duration >= 60 }
                 .map { it.url }
-            if (urls.isEmpty()) noteError("playlist $playlistId gave no films")
-            val chosen = if (shuffle) urls.shuffled() else urls
-            chosen.take(PER_PLAYLIST + 4)
+            if (urls.isEmpty()) noteError("playlist $playlistId gave no videos")
+            urls
         } catch (e: Exception) {
             Log.w(TAG, "Playlist failed: $playlistId", e)
             noteError("playlist: ${e.javaClass.simpleName}: ${e.message ?: ""}")
@@ -156,24 +176,26 @@ object StreamResolver {
         }
     }
 
-    private fun searchVideos(query: String, shuffle: Boolean): List<String> {
-        return try {
-            val service = ServiceList.YouTube
-            val handler = service.searchQHFactory.fromQuery(query, listOf("videos"), "")
-            val info = SearchInfo.getInfo(service, handler)
-            val urls = info.relatedItems
-                .filterIsInstance<StreamInfoItem>()
-                .filter { it.streamType == StreamType.LIVE_STREAM || it.duration < 0 || it.duration >= 120 }
-                .take(20)
-                .map { it.url }
-            if (urls.isEmpty()) noteError("search \"$query\" gave no usable films")
-            val chosen = if (shuffle) urls.shuffled() else urls
-            chosen.take(PER_SEARCH + 4)
-        } catch (e: Exception) {
-            Log.w(TAG, "Search failed: $query", e)
-            noteError("search: ${e.javaClass.simpleName}: ${e.message ?: ""}")
-            emptyList()
+    private fun searchVideos(query: String): List<String> {
+        val service = ServiceList.YouTube
+        // First with the "videos" filter, then with no filter at all in case that gives nothing
+        for (filters in listOf(listOf("videos"), emptyList())) {
+            try {
+                val handler = service.searchQHFactory.fromQuery(query, filters, "")
+                val info = SearchInfo.getInfo(service, handler)
+                val urls = info.relatedItems
+                    .filterIsInstance<StreamInfoItem>()
+                    .filter { it.streamType == StreamType.LIVE_STREAM || it.duration < 0 || it.duration >= 120 }
+                    .take(20)
+                    .map { it.url }
+                if (urls.isNotEmpty()) return urls
+            } catch (e: Exception) {
+                Log.w(TAG, "Search failed: $query", e)
+                noteError("search: ${e.javaClass.simpleName}: ${e.message ?: ""}")
+            }
         }
+        noteError("search \"$query\" gave no usable videos")
+        return emptyList()
     }
 
     /** Looks up a nice title for something the user added. */

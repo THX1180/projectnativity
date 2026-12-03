@@ -1,12 +1,13 @@
 # Projectnativity 🎄
 
 A Christmas video wallpaper plugin for [Projectivy Launcher](https://play.google.com/store/apps/details?id=com.spocky.projengmenu) on Android TV / Google TV.
-Cosy Christmas films from YouTube play behind your launcher — Dickensian streets, snowy villages and crackling yule logs.
+Cozy Christmas videos from YouTube play behind your launcher — Dickensian streets, snowy villages and crackling yule logs.
 
 * Curated Christmas collections, updated by the author through `programme.txt`
-* Add your own YouTube videos, playlists or searches from the settings
-* Hide any film you don't like
-* Picture quality and number of films per gathering
+* Add your own YouTube videos from the settings (playlists and searches are experimental / buggy)
+* Hide any video you don't like
+* Picture quality and number of videos per gathering
+* A built-in FAQ in the settings explains every option
 * Sound and transitions are handled by Projectivy's own video wallpaper settings
 
 ## Install
@@ -25,7 +26,7 @@ The format is plain text:
 https://www.youtube.com/watch?v=XXXXXXXXXXX
 https://youtu.be/XXXXXXXXXXX | Optional nicer title
 https://www.youtube.com/playlist?list=PLxxxxxxxx
-search: cosy christmas ambience 4K
+search: cozy christmas ambience
 ```
 
 ## Notes

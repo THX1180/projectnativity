@@ -32,8 +32,8 @@ class WallpaperProviderService : Service() {
     private val binder = object : IWallpaperProviderService.Stub() {
         override fun getWallpapers(event: Event?): List<Wallpaper> {
             return when (event) {
-                // Projectivy asks for a fresh batch of films; it then cycles through them on its own timer
-                is Event.TimeElapsed -> gatherFilms()
+                // Projectivy asks for a fresh batch of videos; it then cycles through them on its own timer
+                is Event.TimeElapsed -> gatherVideos()
                 else -> emptyList()   // an empty list leaves the current wallpaper untouched
             }
         }
@@ -49,7 +49,7 @@ class WallpaperProviderService : Service() {
 
     // One gathering at a time: a second request waits, then finds everything already remembered
     @Synchronized
-    private fun gatherFilms(): List<Wallpaper> {
+    private fun gatherVideos(): List<Wallpaper> {
         val started = System.currentTimeMillis()
         StreamResolver.resetErrors()
         val items = CatalogRepository.enabledItems(applicationContext, allowNetwork = true)
@@ -61,7 +61,7 @@ class WallpaperProviderService : Service() {
 
         val all = target <= 0                                    // "All": gather everything
         val ordered = if (PreferencesManager.shuffle) items.shuffled() else items
-        // Spare candidates in case some films cannot be resolved; we stop as soon as we have enough
+        // Spare candidates in case some videos cannot be resolved; we stop as soon as we have enough
         val candidates = if (all) ordered else ordered.take(target * 2 + 6)
         val wanted = if (all) Int.MAX_VALUE else target
 
@@ -98,7 +98,7 @@ class WallpaperProviderService : Service() {
                     }
                 } catch (e: Exception) {
                     failed++
-                    Log.w(TAG, "A film could not be gathered", e)
+                    Log.w(TAG, "A video could not be gathered", e)
                 }
             }
         } finally {
@@ -112,13 +112,13 @@ class WallpaperProviderService : Service() {
         val clock = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
         val error = StreamResolver.firstErrorText()
         PreferencesManager.lastReport =
-            "Last gathering ($clock): ${found.size} films from ${candidates.size - failed - notFinished} of ${candidates.size} entries in ${seconds}s, " +
-                "$failed entries gave nothing, $notFinished not finished, $fromMemory films from memory. " +
+            "Last gathering ($clock): ${found.size} videos from ${candidates.size - failed - notFinished} of ${candidates.size} entries in ${seconds}s, " +
+                "$failed entries gave nothing, $notFinished not finished, $fromMemory videos from memory. " +
                 "First error: ${error ?: "none"}"
         return found
     }
 
-    /** The films for one programme entry (a playlist or search gives several), each with "came from memory". */
+    /** The videos for one programme entry (a playlist or search gives several), each with "came from memory". */
     private fun toWallpapers(item: CatalogItem, maxHeight: Int, maxFps: Int, shuffle: Boolean): List<Pair<Wallpaper, Boolean>> {
         val urls = StreamResolver.pageUrls(item, shuffle)
         val goal = StreamResolver.wanted(item)
