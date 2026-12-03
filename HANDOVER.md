@@ -48,3 +48,7 @@ User's new feedback overrode section 4 above: keep playlist/search (try to fix, 
 - Banner `pn_banner.png` regenerated: title 54px / tagline 29px (was ~40/20), wreath smaller. Generated with PIL + Lora font.
 - Guidance description no longer ellipsized (`maxLines=12, ellipsize=null` in `PnGuidanceStylist`) — "minut..." fix.
 - User note: videos sometimes only appear after opening Projectivy settings and returning home (Projectivy re-asks for wallpapers then). Not changed.
+
+## Update: v1.0.11 (versionCode 12)
+User reported worse video quality and only ~4 videos in Projectivy's list on v1.0.10. v1.0.9 -> v1.0.10 changed only banner + PnStyle maxLines (no video code). To be safe, `StreamResolver.kt` was reverted to the v1.0.7 original (only "film"->"video" wording kept). Lost: playlist/search caching, search fallback, detailed failure reasons. Everything else (UI, FAQ, text, banner) kept.
+If the problem remains: check Stave Four quality setting, Stave Seven count, and "Notes · Last Gathering" line (how many entries failed / not finished).
