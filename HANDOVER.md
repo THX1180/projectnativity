@@ -43,3 +43,8 @@ User's new feedback overrode section 4 above: keep playlist/search (try to fix, 
 ## Update: v1.0.9 (versionCode 10) — untested
 - Overlap truly fixed this time (v1.0.8 screenshot still showed pages ghosting): leanback `add()` keeps old pages in the view tree, and the transparent step background let them show. `SettingsActivity.tidyPages()` (called from `PnStepFragment.onResume` and a back-stack listener) sets every `PnStepFragment` view INVISIBLE except the top one.
 - Front page text now: quote + "Choose a collection, can take up to one minute to load..." (`plugin_description`).
+
+## Update: v1.0.10 (versionCode 11) — untested
+- Banner `pn_banner.png` regenerated: title 54px / tagline 29px (was ~40/20), wreath smaller. Generated with PIL + Lora font.
+- Guidance description no longer ellipsized (`maxLines=12, ellipsize=null` in `PnGuidanceStylist`) — "minut..." fix.
+- User note: videos sometimes only appear after opening Projectivy settings and returning home (Projectivy re-asks for wallpapers then). Not changed.

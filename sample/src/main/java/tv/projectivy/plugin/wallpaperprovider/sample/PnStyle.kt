@@ -32,6 +32,9 @@ class PnGuidanceStylist : GuidanceStylist() {
         descriptionView?.let {
             it.setTextColor(PnLook.PARCHMENT)
             it.typeface = PnLook.SERIF_ITALIC
+            // never cut the text short with "..."
+            it.maxLines = 12
+            it.ellipsize = null
         }
         breadcrumbView?.let {
             it.setTextColor(PnLook.HOLLY_RED)
