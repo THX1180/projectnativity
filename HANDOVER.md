@@ -52,3 +52,7 @@ User's new feedback overrode section 4 above: keep playlist/search (try to fix, 
 ## Update: v1.0.11 (versionCode 12)
 User reported worse video quality and only ~4 videos in Projectivy's list on v1.0.10. v1.0.9 -> v1.0.10 changed only banner + PnStyle maxLines (no video code). To be safe, `StreamResolver.kt` was reverted to the v1.0.7 original (only "film"->"video" wording kept). Lost: playlist/search caching, search fallback, detailed failure reasons. Everything else (UI, FAQ, text, banner) kept.
 If the problem remains: check Stave Four quality setting, Stave Seven count, and "Notes · Last Gathering" line (how many entries failed / not finished).
+
+## Update: v1.0.12 (versionCode 13) — untested
+Goal: Projectivy sometimes got an empty/short list right after settings changes (gather takes ~26s). Added `BatchMemory.kt` (last finished batch + settings signature on disk, TTL 4.5h) and `provideVideos()` in `WallpaperProviderService`: (1) same signature -> return saved batch instantly, background refresh if >30 min old; (2) settings changed but >= min(count,8) links already in LinkCache -> instant batch from `StreamResolver.remembered()`, refresh in background; (3) else normal gather. `gatherVideos()` saves its result to BatchMemory. Background refresh is single-flight (`refreshing`). Video resolve code itself untouched (still v1.0.7).
+Collections kept as-is (user asked; I advised against removing them).

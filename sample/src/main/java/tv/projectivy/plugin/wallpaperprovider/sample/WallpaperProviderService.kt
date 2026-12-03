@@ -16,6 +16,7 @@ import java.util.concurrent.Callable
 import java.util.concurrent.ExecutorCompletionService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 class WallpaperProviderService : Service() {
 
@@ -33,7 +34,7 @@ class WallpaperProviderService : Service() {
         override fun getWallpapers(event: Event?): List<Wallpaper> {
             return when (event) {
                 // Projectivy asks for a fresh batch of videos; it then cycles through them on its own timer
-                is Event.TimeElapsed -> gatherVideos()
+                is Event.TimeElapsed -> provideVideos()
                 else -> emptyList()   // an empty list leaves the current wallpaper untouched
             }
         }
@@ -47,6 +48,77 @@ class WallpaperProviderService : Service() {
         }
     }
 
+    private val refreshing = AtomicBoolean(false)
+
+    /** A short fingerprint of everything that decides which videos go into a batch. */
+    private fun signature(items: List<CatalogItem>): String {
+        val keys = items.map { it.key() }.sorted().joinToString(",")
+        return "${keys.hashCode()}|${items.size}|${PreferencesManager.maxHeight}|${PreferencesManager.maxFps}|" +
+            "${PreferencesManager.itemsPerGathering}|${PreferencesManager.shuffle}"
+    }
+
+    /**
+     * Answers Projectivy as fast as possible:
+     *  1. same settings as the remembered batch -> hand it over at once, refresh quietly if it is getting old;
+     *  2. settings changed, but enough links are already remembered -> build a batch from those at once;
+     *  3. otherwise gather properly (this is the slow one, usually only the very first time).
+     */
+    private fun provideVideos(): List<Wallpaper> {
+        try {
+            val items = CatalogRepository.enabledItems(applicationContext, allowNetwork = false)
+            if (items.isNotEmpty()) {
+                val saved = BatchMemory.load(applicationContext, signature(items))
+                if (saved != null) {
+                    if (System.currentTimeMillis() - saved.time > BatchMemory.REFRESH_MS) refreshInBackground()
+                    return saved.wallpapers
+                }
+                val quick = fromRememberedLinks(items)
+                if (quick.size >= minOf(PreferencesManager.itemsPerGathering.takeIf { it > 0 } ?: 8, 8)) {
+                    refreshInBackground()
+                    return quick
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Quick answer failed, gathering instead", e)
+        }
+        return gatherVideos()
+    }
+
+    /** A batch made only from links that are already remembered: no network needed. */
+    private fun fromRememberedLinks(items: List<CatalogItem>): List<Wallpaper> {
+        val target = PreferencesManager.itemsPerGathering
+        val wanted = if (target <= 0) Int.MAX_VALUE else target
+        val maxHeight = PreferencesManager.maxHeight
+        val maxFps = PreferencesManager.maxFps
+        val ordered = if (PreferencesManager.shuffle) items.shuffled() else items
+        val out = mutableListOf<Wallpaper>()
+        for (item in ordered) {
+            if (out.size >= wanted) break
+            if (item.type != "video") continue
+            val r = StreamResolver.remembered(StreamResolver.watchUrl(item.id), maxHeight, maxFps) ?: continue
+            out.add(
+                Wallpaper(
+                    uri = r.streamUrl, type = WallpaperType.VIDEO, displayMode = WallpaperDisplayMode.CROP,
+                    title = r.title, source = "YouTube", author = r.author, actionUri = r.pageUrl
+                )
+            )
+        }
+        return out
+    }
+
+    private fun refreshInBackground() {
+        if (!refreshing.compareAndSet(false, true)) return
+        Thread {
+            try {
+                gatherVideos()
+            } catch (e: Exception) {
+                Log.w(TAG, "Background refresh failed", e)
+            } finally {
+                refreshing.set(false)
+            }
+        }.apply { isDaemon = true; start() }
+    }
+
     // One gathering at a time: a second request waits, then finds everything already remembered
     @Synchronized
     private fun gatherVideos(): List<Wallpaper> {
@@ -58,6 +130,7 @@ class WallpaperProviderService : Service() {
         val target = PreferencesManager.itemsPerGathering
         val maxHeight = PreferencesManager.maxHeight
         val maxFps = PreferencesManager.maxFps
+        val batchSignature = signature(items)
 
         val all = target <= 0                                    // "All": gather everything
         val ordered = if (PreferencesManager.shuffle) items.shuffled() else items
@@ -115,6 +188,7 @@ class WallpaperProviderService : Service() {
             "Last gathering ($clock): ${found.size} videos from ${candidates.size - failed - notFinished} of ${candidates.size} entries in ${seconds}s, " +
                 "$failed entries gave nothing, $notFinished not finished, $fromMemory videos from memory. " +
                 "First error: ${error ?: "none"}"
+        BatchMemory.save(applicationContext, batchSignature, found)
         return found
     }
 

@@ -53,6 +53,12 @@ object StreamResolver {
 
     fun watchUrl(videoId: String) = "https://www.youtube.com/watch?v=$videoId"
 
+    /** Only what is already remembered; never touches the network. */
+    fun remembered(pageUrl: String, maxHeight: Int, maxFps: Int): Resolved? {
+        val it = LinkCache.get("$pageUrl@$maxHeight/$maxFps") ?: return null
+        return Resolved(it.streamUrl, it.title, it.author, it.pageUrl, fromMemory = true)
+    }
+
     fun resolve(pageUrl: String, maxHeight: Int, maxFps: Int): Resolved? {
         ensureInit()
         val key = "$pageUrl@$maxHeight/$maxFps"
