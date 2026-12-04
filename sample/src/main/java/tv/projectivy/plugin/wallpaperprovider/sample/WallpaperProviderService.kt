@@ -3,6 +3,7 @@ package tv.projectivy.plugin.wallpaperprovider.sample
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
+import tv.projectivy.plugin.wallpaperprovider.api.WallpaperProviderContract
 import android.util.Log
 import tv.projectivy.plugin.wallpaperprovider.api.Event
 import tv.projectivy.plugin.wallpaperprovider.api.IWallpaperProviderService
@@ -49,6 +50,8 @@ class WallpaperProviderService : Service() {
     }
 
     private val refreshing = AtomicBoolean(false)
+    @Volatile private var servedSize = 0          // how many videos Projectivy was last given
+    @Volatile private var lastIncomplete = false  // the last gathering ran out of time before every entry was tried
 
     /** A short fingerprint of everything that decides which videos go into a batch. */
     private fun signature(items: List<CatalogItem>): String {
@@ -69,19 +72,29 @@ class WallpaperProviderService : Service() {
             if (items.isNotEmpty()) {
                 val saved = BatchMemory.load(applicationContext, signature(items))
                 if (saved != null) {
-                    if (System.currentTimeMillis() - saved.time > BatchMemory.REFRESH_MS) refreshInBackground()
+                    // an unfinished batch (e.g. "All" that ran out of time) is completed in the background right away
+                    if (!saved.complete || System.currentTimeMillis() - saved.time > BatchMemory.REFRESH_MS) refreshInBackground()
+                    servedSize = saved.wallpapers.size
                     return saved.wallpapers
                 }
-                val quick = fromRememberedLinks(items)
-                if (quick.size >= minOf(PreferencesManager.itemsPerGathering.takeIf { it > 0 } ?: 8, 8)) {
-                    refreshInBackground()
-                    return quick
+                // Only for a fixed amount, and only when the remembered links fill it completely
+                val target = PreferencesManager.itemsPerGathering
+                if (target > 0) {
+                    val quick = fromRememberedLinks(items)
+                    if (quick.size >= target) {
+                        refreshInBackground()
+                        servedSize = quick.size
+                        return quick
+                    }
                 }
             }
         } catch (e: Exception) {
             Log.w(TAG, "Quick answer failed, gathering instead", e)
         }
-        return gatherVideos()
+        val result = gatherVideos()
+        servedSize = result.size
+        if (lastIncomplete) refreshInBackground()   // carry on with the entries that were not reached
+        return result
     }
 
     /** A batch made only from links that are already remembered: no network needed. */
@@ -106,11 +119,35 @@ class WallpaperProviderService : Service() {
         return out
     }
 
+    private fun tellProjectivy() {
+        try {
+            val intent = Intent(WallpaperProviderContract.ACTION_WALLPAPER_PROVIDER_UPDATED).apply {
+                `package` = "com.spocky.projengmenu"
+                putExtra(WallpaperProviderContract.EXTRA_PROVIDER_ID, getString(R.string.plugin_uuid))
+                putExtra(WallpaperProviderContract.EXTRA_UPDATE_REASON, WallpaperProviderContract.UpdateReason.PREFS_CHANGED)
+            }
+            sendBroadcast(intent)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not tell Projectivy", e)
+        }
+    }
+
     private fun refreshInBackground() {
         if (!refreshing.compareAndSet(false, true)) return
         Thread {
             try {
-                gatherVideos()
+                // "All" can need several rounds: what is done is remembered, so each round reaches further
+                var round = 0
+                var result: List<Wallpaper>
+                do {
+                    result = gatherVideos()
+                    round++
+                } while (lastIncomplete && round < 4)
+                // Tell Projectivy when the new batch is bigger than what it was given, so its list fills up by itself
+                if (result.size > servedSize) {
+                    servedSize = result.size
+                    tellProjectivy()
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "Background refresh failed", e)
             } finally {
@@ -138,7 +175,7 @@ class WallpaperProviderService : Service() {
         val candidates = if (all) ordered else ordered.take(target * 2 + 6)
         val wanted = if (all) Int.MAX_VALUE else target
 
-        val pool = Executors.newFixedThreadPool(2) { r ->
+        val pool = Executors.newFixedThreadPool(3) { r ->
             Thread {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
                 r.run()
@@ -188,7 +225,8 @@ class WallpaperProviderService : Service() {
             "Last gathering ($clock): ${found.size} videos from ${candidates.size - failed - notFinished} of ${candidates.size} entries in ${seconds}s, " +
                 "$failed entries gave nothing, $notFinished not finished, $fromMemory videos from memory. " +
                 "First error: ${error ?: "none"}"
-        BatchMemory.save(applicationContext, batchSignature, found)
+        lastIncomplete = notFinished > 0 && results.size < wanted
+        BatchMemory.save(applicationContext, batchSignature, found, complete = !lastIncomplete)
         return found
     }
 

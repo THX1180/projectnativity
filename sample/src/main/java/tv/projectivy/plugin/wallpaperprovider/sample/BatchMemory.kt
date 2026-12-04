@@ -18,16 +18,16 @@ object BatchMemory {
     const val TTL_MS = 270L * 60 * 1000       // stream links last about 6 hours; stay well inside that
     const val REFRESH_MS = 30L * 60 * 1000    // after this, a new batch is gathered in the background
 
-    class Batch(val signature: String, val time: Long, val wallpapers: List<Wallpaper>)
+    class Batch(val signature: String, val time: Long, val wallpapers: List<Wallpaper>, val complete: Boolean)
 
     private val lock = Any()
 
-    fun save(context: Context, signature: String, wallpapers: List<Wallpaper>) {
+    fun save(context: Context, signature: String, wallpapers: List<Wallpaper>, complete: Boolean) {
         if (wallpapers.isEmpty()) return
         synchronized(lock) {
             try {
                 val text = StringBuilder()
-                text.append(clean(signature)).append('\t').append(System.currentTimeMillis()).append('\n')
+                text.append(clean(signature)).append('\t').append(System.currentTimeMillis()).append('\t').append(if (complete) '1' else '0').append('\n')
                 for (w in wallpapers) {
                     text.append(clean(w.uri)).append('\t').append(clean(w.title ?: "")).append('\t')
                         .append(clean(w.author ?: "")).append('\t').append(clean(w.actionUri ?: "")).append('\n')
@@ -47,7 +47,7 @@ object BatchMemory {
                 if (!f.exists()) return null
                 val lines = f.readLines()
                 val head = lines.firstOrNull()?.split('\t') ?: return null
-                if (head.size != 2 || head[0] != signature) return null
+                if (head.size != 3 || head[0] != signature) return null
                 val time = head[1].toLongOrNull() ?: return null
                 if (System.currentTimeMillis() - time >= TTL_MS) return null
                 val list = lines.drop(1).mapNotNull { line ->
@@ -63,7 +63,7 @@ object BatchMemory {
                         actionUri = p[3].ifEmpty { null }
                     )
                 }
-                return if (list.isEmpty()) null else Batch(signature, time, list)
+                return if (list.isEmpty()) null else Batch(signature, time, list, head[2] == "1")
             } catch (e: Exception) {
                 Log.w(TAG, "Could not read batch", e)
                 return null
