@@ -38,7 +38,12 @@ class SettingsActivity : FragmentActivity() {
         val fragment: GuidedStepSupportFragment = SettingsFragment()
         if (savedInstanceState == null) {
             GuidedStepSupportFragment.addAsRoot(this, fragment, R.id.pn_container)
+            if (!PreferencesManager.welcomed) {
+                PreferencesManager.welcomed = true
+                root.post { GuidedStepSupportFragment.add(supportFragmentManager, WelcomeFragment(), R.id.pn_container) }
+            }
         }
+        PnRefreshJob.ensureScheduled(this)
     }
 
     /** Hides every settings page except the top one. */

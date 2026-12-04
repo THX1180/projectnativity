@@ -49,6 +49,23 @@
     <string name="atmosphere_on">Snow, slideshow and golden glow are on (select to change)</string>
     <string name="atmosphere_off">All plain and quiet (select to change)</string>
 
+    <string name="stave_problems">Problem Videos</string>
+    <string name="stave_problems_desc">Videos that would not play lately (select to review)</string>
+    <string name="problems_title">Problem Videos</string>
+    <string name="problems_guidance">These videos could not be played recently, usually because YouTube removed or restricted them. Select one to hide it for good. You can show it again under Browse &amp; Tidy.</string>
+    <string name="problems_none">All clear</string>
+    <string name="problems_none_desc">No video has failed lately. Check again after the next gathering.</string>
+    <string name="problems_hide_hint">select to hide</string>
+    <string name="problems_hidden_all">All problem videos are hidden.</string>
+    <string name="welcome_title">Welcome</string>
+    <string name="welcome_guidance">Three quick steps to a cozy launcher. Press Select on “Let’s begin” when you are ready.</string>
+    <string name="welcome_step1_title">1 · Choose your collections</string>
+    <string name="welcome_step1">Under Stave One, tick the collections you want behind your launcher.</string>
+    <string name="welcome_step2_title">2 · Switch it on in Projectivy</string>
+    <string name="welcome_step2">In Projectivy, open Settings, then Appearance, then Wallpaper, and choose Projectnativity as the launcher wallpaper.</string>
+    <string name="welcome_step3_title">3 · Give it a moment</string>
+    <string name="welcome_step3">The first batch can take up to a minute to load. After that it is quick. The FAQ at the bottom answers everything else.</string>
+    <string name="welcome_begin">Let’s begin</string>
     <string name="stave_faq">FAQ · How to Use Projectnativity</string>
     <string name="stave_faq_desc">Questions and answers (select to open)</string>
     <string name="faq_title">FAQ</string>
@@ -81,6 +98,8 @@
         <item>The wallpaper doesn’t change or stays black.</item>
         <item>A video fails or won’t play.</item>
         <item>Is it free? Does it show ads?</item>
+            <item>Problem Videos</item>
+        <item>Does it refresh by itself?</item>
     </string-array>
     <string-array name="faq_answers">
         <item>A free Christmas video wallpaper for Projectivy Launcher. It streams cozy Christmas videos from YouTube behind your launcher: villages, fireplaces, snowfall and more. Nothing is downloaded to keep; it plays over your internet connection.</item>
@@ -91,11 +110,13 @@
         <item>Select it, type or paste a YouTube video link, then press Done. Single video links work best. Playlist links and search words are experimental and may give nothing at times. Added items appear in “My Collection” under Browse &amp; Tidy. If something won’t play, check the “Notes · Last Gathering” line to see why.</item>
         <item>Select to cycle through 480p, 720p and 1080p, at 30 or 60 frames a second. 1080p at 60fps looks best but needs a stronger box. If the picture stutters or the video takes long to start, step down a level.</item>
         <item>Shuffled picks a random mix each time. In order plays the programme as written, from the top.</item>
-        <item>A gathering is the batch of videos Projectivy asks for, then cycles through. A smaller number loads faster. “All” loads everything and may take a minute or two.</item>
+        <item>A gathering is the batch of videos Projectivy asks for, then cycles through. A smaller number loads faster. “All” loads everything; the first time it can take a minute or two and the list may grow a little afterwards while the rest finishes in the background.</item>
         <item>Downloads the newest list of videos from the author, so dead or new videos are updated without a new app. Your own collection is always kept.</item>
         <item>Switches the falling snow, the slideshow and the golden glow on this settings screen on or off. It only affects these menus, not your wallpaper. Turn it off if the menus feel slow.</item>
         <item>Wait a minute: the first gathering can take a while. Check that your TV box is online. Open “Notes · Last Gathering” and select it to refresh the note; it says how many videos were found and the first error. Leaving the settings tells Projectivy to gather again after you change something.</item>
         <item>YouTube sometimes removes videos or changes how they are served. Failed videos are skipped and tried again after about 15 minutes. Hide a dead video under Browse &amp; Tidy, or use Fetch the Latest Programme to get a fresh list.</item>
         <item>It is free and shows no ads of its own. Videos come straight from YouTube and belong to their creators.</item>
+            <item>Lists videos that could not be played lately and why. Select one to hide it. A video that keeps failing is rested for a day, and a hidden video can be shown again under Browse &amp; Tidy.</item>
+        <item>Yes. Every few hours, while your box is online, Projectnativity quietly prepares a fresh batch in the background, so a full list is ready the next time Projectivy asks. Some boxes with strong power saving may delay this.</item>
     </string-array>
 </resources>

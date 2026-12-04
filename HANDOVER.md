@@ -65,3 +65,10 @@ Removed the sweeping sheen from `PnGlisten` (user: "remove the shimmer"). Kept g
 
 ## Update: v1.0.15 (versionCode 16) — untested
 Bug: with Stave Six = "All", Projectivy's count varied (46, 60...). Causes (my v1.0.12 design): (a) quick path built a batch from whatever links were remembered; (b) an unfinished "All" batch (90 s deadline) was saved and served as if final. Fixes: quick path only for a fixed amount and only if it fills it; BatchMemory stores a `complete` flag (head line: signature, time, 0/1); incomplete saved batch is served but completed in background (up to 4 rounds, cache makes each round reach further); when the background batch is bigger than what was served, service broadcasts ACTION_WALLPAPER_PROVIDER_UPDATED so Projectivy re-asks. Gather threads 2 -> 3. `lastIncomplete = notFinished > 0 && results.size < wanted`.
+
+## Update: v1.0.16 (versionCode 17) — untested, new files
+- `PnRefreshJob.kt`: JobScheduler periodic job (3 h, network, persisted; RECEIVE_BOOT_COMPLETED added). It binds to `WallpaperProviderService` and calls `getWallpapers(Event.TimeElapsed)`, which already refreshes in the background if the saved batch is >30 min old. Scheduled from SettingsActivity.onCreate and Service.onCreate via `ensureScheduled`. Manifest: service `.PnRefreshJob` with BIND_JOB_SERVICE.
+- `ProblemsFragment.kt` ("Problem Videos"): lists `StreamResolver.failedVideos()`; select hides (`hiddenItems += key`). StreamResolver now keeps Fail(time, reason, count); 3+ failures rest 24 h.
+- `WelcomeFragment.kt`: first-run guide, shown once (`PreferencesManager.welcomed`).
+- FAQ: two new entries appended (Problem Videos, refresh by itself); Videos-per-gathering answer updated.
+- NOT done (offered but skipped): thumbnails in Stave Two, favourites, skip-video, fades, cozy mode, seasonal dates.

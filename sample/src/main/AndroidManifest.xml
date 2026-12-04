@@ -4,6 +4,7 @@
     tools:ignore="MissingLeanbackLauncher">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <uses-feature
         android:name="android.hardware.touchscreen"
@@ -42,6 +43,11 @@
             android:name="com.projectnativity.app.SettingsActivity"
             android:targetActivity=".SettingsActivity"
             android:exported="true" />
+
+        <service
+            android:name=".PnRefreshJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <service
             android:name=".WallpaperProviderService"

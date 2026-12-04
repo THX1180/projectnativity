@@ -64,6 +64,11 @@ class SettingsFragment : PnStepFragment() {
                 .multilineDescription(true).build()
         )
         actions.add(
+            GuidedAction.Builder(ctx).id(ID_PROBLEMS)
+                .title(R.string.stave_problems).description(R.string.stave_problems_desc)
+                .hasNext(true).build()
+        )
+        actions.add(
             GuidedAction.Builder(ctx).id(ID_FAQ)
                 .title(R.string.stave_faq).description(R.string.stave_faq_desc)
                 .hasNext(true).build()
@@ -113,6 +118,7 @@ class SettingsFragment : PnStepFragment() {
             ID_PROGRAMME -> GuidedStepSupportFragment.add(parentFragmentManager, CategoriesFragment.newInstance(false))
             ID_BROWSE -> GuidedStepSupportFragment.add(parentFragmentManager, CategoriesFragment.newInstance(true))
             ID_FAQ -> GuidedStepSupportFragment.add(parentFragmentManager, FaqFragment())
+            ID_PROBLEMS -> GuidedStepSupportFragment.add(parentFragmentManager, ProblemsFragment())
             ID_QUALITY -> {
                 val options = listOf(480 to 30, 720 to 30, 720 to 60, 1080 to 30, 1080 to 60)
                 val now = PreferencesManager.maxHeight to PreferencesManager.maxFps
@@ -208,5 +214,6 @@ class SettingsFragment : PnStepFragment() {
         private const val ID_REPORT = 10L
         private const val ID_ATMOS = 11L
         private const val ID_FAQ = 12L
+        private const val ID_PROBLEMS = 13L
     }
 }

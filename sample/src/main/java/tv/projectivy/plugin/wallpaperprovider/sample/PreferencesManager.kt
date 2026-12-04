@@ -156,6 +156,13 @@ object PreferencesManager {
             preferences.edit().putString(KEY_LAST_REPORT, value).apply()
         }
 
+    /** True once the first-run guide has been shown. */
+    var welcomed: Boolean
+        get() = preferences.getBoolean("pn_welcomed", false)
+        set(value) {
+            preferences.edit().putBoolean("pn_welcomed", value).apply()
+        }
+
     var catalogUrl: String
         get() = preferences.getString(KEY_CATALOG_URL, null)?.takeIf { it.isNotBlank() } ?: DEFAULT_CATALOG_URL
         set(value) {

@@ -1,0 +1,93 @@
+package tv.projectivy.plugin.wallpaperprovider.sample
+
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.util.Log
+import tv.projectivy.plugin.wallpaperprovider.api.Event
+import tv.projectivy.plugin.wallpaperprovider.api.IWallpaperProviderService
+
+/**
+ * Every few hours, while the box is online, asks the provider service for a batch exactly like Projectivy does.
+ * The service then quietly gathers a fresh batch if the remembered one is getting old,
+ * so a complete batch is already waiting the next time Projectivy asks.
+ */
+class PnRefreshJob : android.app.job.JobService() {
+
+    private var connection: ServiceConnection? = null
+
+    override fun onStartJob(params: JobParameters): Boolean {
+        val conn = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+                val service = IWallpaperProviderService.Stub.asInterface(binder)
+                Thread {
+                    try {
+                        service.getWallpapers(Event.TimeElapsed)
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Scheduled refresh failed", e)
+                    }
+                }.start()
+                // leave the service running long enough for the quiet gathering to finish
+                Handler(Looper.getMainLooper()).postDelayed({ finish(params) }, STAY_MS)
+            }
+
+            override fun onServiceDisconnected(name: ComponentName?) {}
+        }
+        connection = conn
+        val intent = Intent(this, WallpaperProviderService::class.java).setAction("tv.projectivy.plugin.WALLPAPER_PROVIDER")
+        val ok = try {
+            bindService(intent, conn, Context.BIND_AUTO_CREATE)
+        } catch (e: Exception) {
+            false
+        }
+        if (!ok) return false
+        return true
+    }
+
+    override fun onStopJob(params: JobParameters): Boolean {
+        release()
+        return true   // try again later
+    }
+
+    private fun finish(params: JobParameters) {
+        release()
+        jobFinished(params, false)
+    }
+
+    private fun release() {
+        connection?.let {
+            try { unbindService(it) } catch (_: Exception) {}
+        }
+        connection = null
+    }
+
+    companion object {
+        private const val TAG = "PnRefreshJob"
+        private const val JOB_ID = 7301
+        private const val STAY_MS = 150_000L
+        private const val EVERY_MS = 3L * 60 * 60 * 1000
+
+        /** Makes sure the repeating refresh is set up (safe to call as often as you like). */
+        fun ensureScheduled(context: Context) {
+            try {
+                val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
+                if (scheduler.allPendingJobs.any { it.id == JOB_ID }) return
+                val job = JobInfo.Builder(JOB_ID, ComponentName(context, PnRefreshJob::class.java))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPeriodic(EVERY_MS)
+                    .setPersisted(true)
+                    .build()
+                scheduler.schedule(job)
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not schedule the refresh", e)
+            }
+        }
+    }
+}

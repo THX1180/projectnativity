@@ -25,6 +25,7 @@ class WallpaperProviderService : Service() {
         super.onCreate()
         PreferencesManager.init(this)
         LinkCache.init(this)
+        PnRefreshJob.ensureScheduled(this)
     }
 
     override fun onBind(intent: Intent): IBinder {

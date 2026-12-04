@@ -42,7 +42,23 @@ object StreamResolver {
     )
 
     private const val FAIL_MS = 60L * 60 * 1000   // a video that failed is left alone for an hour
-    private val failures = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private const val LONG_FAIL_MS = 24L * 60 * 60 * 1000   // a video that keeps failing rests for a day
+    private class Fail(val time: Long, val reason: String, val count: Int)
+    private val failures = java.util.concurrent.ConcurrentHashMap<String, Fail>()
+
+    private fun markFailed(pageUrl: String, reason: String) {
+        val old = failures[pageUrl]
+        failures[pageUrl] = Fail(System.currentTimeMillis(), reason.take(80), (old?.count ?: 0) + 1)
+    }
+
+    /** Videos that failed recently: video id to the reason. Used by the Problem Videos page. */
+    fun failedVideos(): List<Pair<String, String>> {
+        val now = System.currentTimeMillis()
+        return failures.entries
+            .filter { now - it.value.time < LONG_FAIL_MS && it.key.contains("v=") }
+            .sortedByDescending { it.value.time }
+            .map { it.key.substringAfter("v=") to it.value.reason }
+    }
     private val firstError = java.util.concurrent.atomic.AtomicReference<String?>(null)
 
     fun resetErrors() = firstError.set(null)
@@ -65,8 +81,9 @@ object StreamResolver {
         LinkCache.get(key)?.let {
             return Resolved(it.streamUrl, it.title, it.author, it.pageUrl, fromMemory = true)
         }
-        failures[pageUrl]?.let { time ->
-            if (System.currentTimeMillis() - time < FAIL_MS) {
+        failures[pageUrl]?.let { f ->
+            val rest = if (f.count >= 3) LONG_FAIL_MS else FAIL_MS
+            if (System.currentTimeMillis() - f.time < rest) {
                 noteError("skipped, failed recently: $pageUrl")
                 return null
             }
@@ -75,7 +92,7 @@ object StreamResolver {
             val info = StreamInfo.getInfo(pageUrl)
             val streamUrl = pickStream(info, maxHeight, maxFps)
             if (streamUrl == null) {
-                failures[pageUrl] = System.currentTimeMillis()
+                markFailed(pageUrl, "no playable stream")
                 noteError("no playable stream: $pageUrl")
                 return null
             }
@@ -85,7 +102,7 @@ object StreamResolver {
             resolved
         } catch (e: Exception) {
             Log.w(TAG, "Could not resolve $pageUrl", e)
-            failures[pageUrl] = System.currentTimeMillis()
+            markFailed(pageUrl, "${e.javaClass.simpleName}: ${e.message ?: ""}")
             noteError("${e.javaClass.simpleName}: ${e.message ?: ""}")
             null
         }
