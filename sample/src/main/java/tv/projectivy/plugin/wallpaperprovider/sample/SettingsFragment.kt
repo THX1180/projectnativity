@@ -15,7 +15,7 @@ class SettingsFragment : PnStepFragment() {
         return Guidance(
             getString(R.string.plugin_name),
             "v${BuildConfig.VERSION_NAME}\n\n${getString(R.string.plugin_description)}",
-            getString(R.string.settings),
+            "",   // no breadcrumb word on the front page
             AppCompatResources.getDrawable(requireActivity(), R.drawable.pn_wreath)
         )
     }

@@ -104,12 +104,14 @@ class WallpaperProviderService : Service() {
         val wanted = if (target <= 0) Int.MAX_VALUE else target
         val maxHeight = PreferencesManager.maxHeight
         val maxFps = PreferencesManager.maxFps
-        val ordered = if (PreferencesManager.shuffle) items.shuffled() else items
+        val ordered = if (PreferencesManager.shuffle) ShuffleMemory.order(applicationContext, items) else items
         val out = mutableListOf<Wallpaper>()
+        val usedItems = mutableListOf<CatalogItem>()
         for (item in ordered) {
             if (out.size >= wanted) break
             if (item.type != "video") continue
             val r = StreamResolver.remembered(StreamResolver.watchUrl(item.id), maxHeight, maxFps) ?: continue
+            usedItems.add(item)
             out.add(
                 Wallpaper(
                     uri = r.streamUrl, type = WallpaperType.VIDEO, displayMode = WallpaperDisplayMode.CROP,
@@ -117,7 +119,9 @@ class WallpaperProviderService : Service() {
                 )
             )
         }
-        return out
+        // Only count these as shown if they fill the batch (otherwise a full gathering follows)
+        if (PreferencesManager.shuffle && out.size >= wanted) ShuffleMemory.markShown(applicationContext, items, usedItems)
+        return if (PreferencesManager.shuffle) out.shuffled() else out
     }
 
     private fun tellProjectivy() {
@@ -171,7 +175,8 @@ class WallpaperProviderService : Service() {
         val batchSignature = signature(items)
 
         val all = target <= 0                                    // "All": gather everything
-        val ordered = if (PreferencesManager.shuffle) items.shuffled() else items
+        // Shuffle: entries not shown yet come first, so videos do not repeat until all have had a turn
+        val ordered = if (PreferencesManager.shuffle) ShuffleMemory.order(applicationContext, items) else items
         // Spare candidates in case some videos cannot be resolved; we stop as soon as we have enough
         val candidates = if (all) ordered else ordered.take(target * 2 + 6)
         val wanted = if (all) Int.MAX_VALUE else target
@@ -217,7 +222,11 @@ class WallpaperProviderService : Service() {
             LinkCache.save()
         }
 
-        val found = results.sortedBy { it.first }.take(wanted).map { it.second }
+        val picked = results.sortedBy { it.first }.take(wanted)
+        val found = if (PreferencesManager.shuffle) picked.map { it.second }.shuffled() else picked.map { it.second }
+        if (PreferencesManager.shuffle) {
+            ShuffleMemory.markShown(applicationContext, items, picked.map { candidates[it.first] }.distinctBy { it.key() })
+        }
         val seconds = (System.currentTimeMillis() - started) / 1000
         val notFinished = candidates.size - done
         val clock = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())

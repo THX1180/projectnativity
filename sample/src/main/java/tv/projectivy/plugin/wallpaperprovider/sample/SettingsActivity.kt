@@ -30,6 +30,13 @@ class SettingsActivity : FragmentActivity() {
         root.addView(backdrop, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         val container = FrameLayout(this).apply { id = R.id.pn_container }
         root.addView(container, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        // Layer three: the gold frame and the corner decoration (look only, never focused)
+        root.addView(PnFrameView(this), ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        val cornerWidth = PnCorner.widthPx(this)
+        root.addView(PnCorner.create(this), FrameLayout.LayoutParams(cornerWidth, PnCorner.heightPx(this)).apply {
+            leftMargin = (cornerWidth * 0.03f).toInt()
+            topMargin = (cornerWidth * 0.015f).toInt()
+        })
         setContentView(root)
 
         // Only the newest page may be visible; the ones beneath it are hidden so they cannot ghost through

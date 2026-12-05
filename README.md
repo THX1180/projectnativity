@@ -33,3 +33,4 @@ search: cozy christmas ambience
 * Not affiliated with YouTube or Projectivy. For personal use; sideload only.
 * YouTube changes now and then, so the app may need an occasional update (bump the `newpipe` version in `gradle/libs.versions.toml`).
 * Built on the [Projectivy wallpaper provider template](https://github.com/spocky/projectivy-plugin-wallpaper-provider) and the [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor) (GPL-3.0).
+* Fonts: [Cinzel Decorative](https://fonts.google.com/specimen/Cinzel+Decorative) (Natanael Gama) and [IM Fell English](https://fonts.google.com/specimen/IM+Fell+English) (Igino Marini), both under the SIL Open Font License 1.1 (licences in `docs/licenses/`), bundled unmodified.

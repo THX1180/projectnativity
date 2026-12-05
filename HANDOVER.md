@@ -1,74 +1,53 @@
-# Projectnativity: handover summary (state: v1.0.7 built; v1.0.8 requested, NOT yet written)
+# Projectnativity: handover (state: v1.0.16 built and installed; user testing, "looking promising")
 
 ## 1) Main goal
-Build **Projectnativity**, a free Christmas video-wallpaper plugin for **Projectivy Launcher** (Android/Google TV). It streams YouTube videos behind the launcher, has a cosy Dickens-style settings menu ("Staves", wreath icon, banner), and will be shared free with the Projectivy community. The user is **not a developer**. Repo `THX1180/projectnativity` (fork of Spocky's template); programme URL `https://raw.githubusercontent.com/THX1180/projectnativity/main/programme.txt`. Test device: Xiaomi TV Box S 3rd gen.
+**Projectnativity** is a free Christmas video-wallpaper plugin for **Projectivy Launcher** (Android/Google TV). It streams cozy Christmas YouTube videos behind the launcher and has a Dickens-style settings menu ("Staves", wreath icon, banner). It will be shared free with the Projectivy community. The user is **not a developer**. Repo `THX1180/projectnativity` (fork of Spocky's template); programme URL `https://raw.githubusercontent.com/THX1180/projectnativity/main/programme.txt`. Test device: Xiaomi TV Box S 3rd gen.
 
 ## 2) Done and decided
-- **Scope:** wallpaper plugin only. Projectivy's API carries just uri/type/displayMode/title/source/author/actionUri. Cannot do: SponsorBlock, start-time offsets, duration slider, sound control (Projectivy's own), transitions.
-- **Tech:** Kotlin, package `tv.projectivy.plugin.wallpaperprovider.sample`, app id `com.projectnativity.app`; NewPipe Extractor 0.26.5, OkHttp (`Http.client`), leanback GuidedStep settings. GitHub Actions builds `Projectnativity.apk` (fixed keystore; workflow ignores `programme.txt` and `*.md`). Version lives in `gradle/libs.versions.toml` (now versionCode 8 / 1.0.7).
-- **Programme:** `programme.txt` in repo root (+ bundled `res/raw/default_programme.txt`): `== Collection | description`, YouTube links, `search:` lines, `#` comments. The user's own list must always be kept when delivering zips.
-- **v1.0.5 (user: "works for the most part"):** 2 threads, completion-order gathering with early stop, `LinkCache` (disk, ~4.5h), failures remembered 1h, diagnostic line "Notes · Last Gathering" in settings.
-- **v1.0.6:** playlists give up to 10 videos, searches up to 5 per gathering; "My Collection" tap-to-delete with a second-tap confirm.
-- **v1.0.7:** new clean banner (wreath + gold title); settings atmosphere = `PnAtmosphere.kt` (`PnAtmosphereView` slideshow of programme thumbnails from i.ytimg.com + vignette + 48 snowflakes, `PnSlides`, `PnMusic`), `PnGlisten.kt` (gold glow on focused row, set in `PnStyle.kt` onBindViewHolder), "Stave Nine · Atmosphere" cycles full / no music / off (`pn_atmosphere`, default 2); `SettingsActivity` hosts the fragment in `R.id.pn_container` over the atmosphere view. Music is currently an original synthesised music-box loop (`res/raw/pn_ambient.ogg`, made by /home/claude/music/gen.py, numpy+scipy+ffmpeg libvorbis; script is not in the zip).
+**Tech:** Kotlin, package `tv.projectivy.plugin.wallpaperprovider.sample`, app id `com.projectnativity.app`; NewPipe Extractor 0.26.5, OkHttp, leanback GuidedStep settings. GitHub Actions builds `Projectnativity.apk` (workflow ignores `programme.txt` and `*.md`). Version in `gradle/libs.versions.toml` (now versionCode 17 / 1.0.16). Programme in `programme.txt` and bundled `res/raw/default_programme.txt` (`== Collection | description`, YouTube links, `search:` lines, `#` comments). Current collections: Projectnativity main (68 videos), Snowy Villages (9), The Yule Log (10). "Fresh from the Hearth" was removed.
+
+**Current settings menu:** Stave One Programme (tick collections) · Two Browse & Tidy (hide videos, delete own) · Three Add Your Own ("⚠ Buggy!": video, playlist or search) · Four Picture Quality (480-1080p, 30/60fps) · Five Play Order · Six Videos per Gathering (6/10/20/30/All) · Seven Fetch Latest Programme · Eight Atmosphere (snow + slideshow + sparkles on/off) · Problem Videos · FAQ · Notes · Last Gathering · Advanced · Programme Address.
+
+**Key architecture (all in `WallpaperProviderService.kt`, `StreamResolver.kt`, `BatchMemory.kt`, `LinkCache.kt`, `PnRefreshJob.kt`):**
+- `provideVideos()`: same-settings signature -> instant saved batch (`BatchMemory`, 4.5 h TTL, `complete` flag; refresh in background if >30 min old or incomplete); fixed amounts may use remembered links only if they fill the count; otherwise `gatherVideos()` (3 threads, early stop, 90 s deadline; "All" finishes in background rounds). When a bigger batch is ready the service broadcasts `ACTION_WALLPAPER_PROVIDER_UPDATED` so Projectivy re-asks.
+- `PnRefreshJob`: JobScheduler job every 3 h (network, persisted) that binds to the service and triggers the same refresh.
+- Failures: 1 h rest, 24 h after 3 failures; reasons kept; `ProblemsFragment` lists them and hides on select.
+- Video selection is H.264 video-only (up to 1080p); **no sound by design** (Projectivy controls sound). 1440p/4K would need VP9/AV1, risky on weak boxes; not added.
+- UI: `PnStepFragment` base (no transitions), `SettingsActivity.tidyPages()` hides all pages except the top one (fixed the overlapping menus), `PnAtmosphere.kt` (snow, slideshow, skips "4K" titles via `NO_PICTURE` + title filter), `PnGlisten.kt` (gold glow + sparkles, no sweeping shimmer), `FaqFragment` (texts in `strings.xml` arrays `faq_questions`/`faq_answers`, keep equal length), `WelcomeFragment` (first run only).
+- Removed: music, Stave Six "Play One Collection" (suspected cause of short lists), counts in collection rows. Wording: "video(s)" not "film(s)", "Cozy" not "Cosy".
+- Cannot do via Projectivy API: sound control, transitions, SponsorBlock, start offsets.
 
 ## 3) Rules, constraints, style
-- I cannot compile or test in my sandbox: say fixes are untested; rely on GitHub build logs or screenshots (read the first `e:` line).
-- Replies: short, mobile-friendly, click-by-click, lead with the answer. Never invent video IDs. Don't offer what the API can't do. British spelling, Dickensian wording ("programme", "Stave").
-- Run before zipping: XML parse check, brace/paren counts (Catalog.kt has a harmless baseline +1), R-reference check. Deliver as `projectnativity-vX_Y_Z.zip` (folder `projectnativity-main`), bump versionCode/Name each time, append to this file.
-- Sideload only; extractor is GPL, so set repo to **GPL-3.0** before public sharing (still to do).
-- No network in the sandbox bash; web_search works. Music must be our own synthesis (public-domain tunes only; notes are in `docs/hark_melody.abc`).
+- I cannot compile or test in the sandbox: always say changes are **untested**; rely on GitHub build logs (first `e:` line) or user screenshots/"Notes · Last Gathering" text.
+- Replies: short, mobile-friendly, lead with the answer, click-by-click for the user. Warm tone, no jargon. Never invent video IDs. Don't offer what the API can't do. Be honest when a cause is unproven (e.g. admit mistakes plainly).
+- Before zipping: XML parse check, brace/paren counts (Catalog.kt has a harmless baseline +1), R-reference check. Deliver `projectnativity-vX_Y_Z.zip` (folder `projectnativity-main`), bump versionCode/Name each time, append an "Update" note to this file, present the zip. User then uploads the zip contents to GitHub, waits for the green build, installs the APK and reports back.
+- Keep the user's own programme list; the live GitHub `programme.txt` is what devices fetch ("Fetch the Latest Programme").
+- Sideload only. The extractor is GPL: **set the repo licence to GPL-3.0 before public sharing** (check `LICENSE`; still to do).
+- Sandbox bash has no network; web_search works.
 
-## 4) Exact next step: build v1.0.8 (versionCode 9) from the user's latest feedback
-User (with screenshots of v1.0.7) said: playlist/search is wonky, ditch it; menu looks good but there is overlap when opening a menu; replace music with a copyright-free Christmas classic ambient instrumental such as "Hark! The Herald Angels Sing"; change front-page text; say "videos" not "films".
-Do, in order:
-1. **Remove playlist and search support.** "Add Your Own" accepts single YouTube video links only (update prompts/strings/guidance and README). Delete `playlistVideos`, `searchVideos`, `PER_PLAYLIST/PER_SEARCH`, and `type` handling for playlist/search in `Catalog.kt`/`StreamResolver.kt`/`WallpaperProviderService.kt`/`ItemsFragment.kt`/`Titles.kt`; keep old programme lines parsing but skip them. Remove the "Fresh from the Hearth" collection and every `search:` line from `programme.txt` and `res/raw/default_programme.txt` (keep everything else).
-2. **Fix the overlap** (two settings pages ghosting over each other, because the new backdrop makes the step background transparent): in the shared fragment base class override `protected fun onProvideFragmentTransitions() {}` (no-op, instant cuts); in `PnStyle.kt` onBindViewHolder also clear the leanback foreground (`if (Build.VERSION.SDK_INT >= 23) vh.itemView.foreground = null`) because the focused row currently shows a pale white wash with hard-to-read text; in `PnGlisten` draw a dark-green base (about alpha 150) under the gold wash and lower the gold alpha (about 70). Check minSdk before using `foreground`.
-3. **Failure memory:** store the real error with each failed URL, show it in the "Last Gathering" note instead of just "skipped, failed recently", and shorten the block to about 15 minutes (the user's last report: 1 entry, 0 videos, "skipped, failed recently: watch?v=0zMNlE0Lx34", hiding the true cause).
-4. **Front page text:** replace "Cosy Christmas films from YouTube, drifting ..." with "Cosy Christmas videos from Youtube..." (find it in `strings.xml`); change every user-facing "film(s)" to "video(s)" in strings, Kotlin text, diagnostic line, README (not in code identifiers needed).
-5. **Replace the music** with a gentle ambient synthesis of "Hark! The Herald Angels Sing" (melody in `docs/hark_melody.abc`: G major, 4/4, quarter-note beat; pitches D G G>F | G B (B A) | d d d>c | B A B2 | ...). Re-render with numpy/scipy (soft pad on I-IV-V-vi chords, music-box/celesta melody at slow tempo about 60-70 bpm, long reverb, seamless loop, quiet about -24 dBFS RMS), encode with `ffmpeg -c:a libvorbis -q:a 2` to `res/raw/pn_ambient.ogg` (keep under about 1.5 MB). Optionally add a second carol only if the notes are verified from a public-domain source. Tell the user honestly that the audio is not auditioned.
-6. Bump to 1.0.8, run the checks, append an "Update: v1.0.8" section here, zip, present the zip. Then the user uploads to GitHub, waits for the green build, installs, and reports back (overlap gone? glow readable? music OK?).
-7. Later: GPL-3.0 licence, README polish, sharing with the Projectivy community; if slideshow/snow stutters on the box, reduce flakes or slide size.
+## 4) Exact next step
+No build is pending. The user is testing v1.0.16 over a few days and will report back. In the new chat:
+1. Ask for results of: (a) full list after a long idle, (b) Stave Three with a playlist, several searches and single links, (c) Problem Videos page, (d) anything odd in "Notes · Last Gathering".
+2. If all is well: drop the "Buggy!" label, set the licence to GPL-3.0, polish the README, and prepare sharing with the Projectivy community.
+3. Optional ideas the user liked but I skipped (add one at a time): thumbnails in Stave Two, favourites, skip-this-video, fades, Cozy Mode, seasonal start/end dates, 1440p/4K as "Experimental" with 1080p fallback.
+4. If the GitHub build fails (v1.0.16 added new files: `PnRefreshJob.kt`, `ProblemsFragment.kt`, `WelcomeFragment.kt`, manifest service), fix the first `e:` line and bump to 1.0.17.
 
-## Update: v1.0.8 (versionCode 9) — built, untested (no compiler in sandbox)
-User's new feedback overrode section 4 above: keep playlist/search (try to fix, label "Buggy!"), **ditch all music** (no Hark carol).
-- Overlap: `PnStepFragment.onProvideFragmentTransitions() {}`; focused row foreground cleared (`PnStyle`); `PnGlisten` has dark-green base (alpha 160) + gold alpha 70.
-- Slideshow skips videos with "4K" in the title and 5 hard-coded 4K IDs (`NO_PICTURE` in `PnAtmosphere.kt`); others fill in. Titles only known after programme refresh/cached.
-- Music removed (`PnMusic`, `pn_ambient.ogg`). Atmosphere is now on/off (`pn_atmosphere` 1/0; any >0 = on; default 1).
-- Counts removed from collection rows (Stave One/Two show description only). "film(s)" -> "video(s)", "Cosy" -> "Cozy" everywhere. Front page text: "Cozy Christmas videos from YouTube, playing gently behind your launcher..."
-- Playlist/search: failures remembered 15 min with the real reason; playlist/search listings cached 30 min and retried once; search retries without the "videos" filter. "Stave Three" title carries "⚠ Buggy!".
-- New FAQ page: `FaqFragment.kt`, texts in `strings.xml` arrays `faq_questions`/`faq_answers` (keep in sync with features).
-- "Fresh from the Hearth" (search collection) removed from both programme files (per earlier "ditch search" feedback); the user's live GitHub `programme.txt` must be re-uploaded for it to disappear on devices. Can be restored if wanted.
-- To check next: overlap gone? glow readable? Stave Three adds working? FAQ readable on TV?
+## Version history (short)
+1.0.7 banner + atmosphere · 1.0.8 overlap, "video"/"Cozy", music removed, FAQ, Buggy label · 1.0.9 real overlap fix · 1.0.10 bigger logo, no ellipsis · 1.0.11 resolver reverted to 1.0.7 · 1.0.12 BatchMemory · 1.0.13 Stave Six removed · 1.0.14 shimmer removed · 1.0.15 "All" count fix + background completion · 1.0.16 scheduled refresh, Problem Videos, welcome, FAQ update.
 
-## Update: v1.0.9 (versionCode 10) — untested
-- Overlap truly fixed this time (v1.0.8 screenshot still showed pages ghosting): leanback `add()` keeps old pages in the view tree, and the transparent step background let them show. `SettingsActivity.tidyPages()` (called from `PnStepFragment.onResume` and a back-stack listener) sets every `PnStepFragment` view INVISIBLE except the top one.
-- Front page text now: quote + "Choose a collection, can take up to one minute to load..." (`plugin_description`).
+## Update v1.0.17
+- programme.txt (root + res/raw/default_programme.txt) replaced with the user's new list (85 unique videos, no duplicate links; the old list's 81I4GT5T71M and E5JuB7esLXE are gone).
+- Shuffle fix: cause of repeats was that remembered links resolve fastest and always won early-stop; also batches reused the same random pick. New `ShuffleMemory.kt` remembers shown entries per round: unseen entries come first (random), new round starts once all were shown. Final batch order is also shuffled. UNTESTED.
+- Runtime dedupe already existed (`distinctBy key()` in `enabledItems`).
 
-## Update: v1.0.10 (versionCode 11) — untested
-- Banner `pn_banner.png` regenerated: title 54px / tagline 29px (was ~40/20), wreath smaller. Generated with PIL + Lora font.
-- Guidance description no longer ellipsized (`maxLines=12, ellipsize=null` in `PnGuidanceStylist`) — "minut..." fix.
-- User note: videos sometimes only appear after opening Projectivy settings and returning home (Projectivy re-asks for wallpapers then). Not changed.
+## Update v1.0.18 (settings polish, UNTESTED)
+- New look (user approved mockup "A · Candlelit Study"): gold double frame (`PnFrameView` in `PnFrame.kt`), bells-and-bow corner top-left (`pn_corner.png`, `PnCorner`), both added as top layers in `SettingsActivity`. The user rejected extra holly sprigs elsewhere (top-right / bottom-right): do NOT add them.
+- Left panel is slid down below the corner at runtime (`keepBelowCorner` in `PnGuidanceStylist`, via translationY, clamped so it never leaves the screen). If it overlaps or runs off screen on the box, adjust the 0.82 factor or reduce wreath size.
+- Fonts: code is ready (`PnLook.title/body/bodyItalic`, looked up by name) but NO font files are bundled yet. Drop `pn_title.ttf` (Cinzel Decorative Bold), `pn_body.ttf` and `pn_body_italic.ttf` (IM Fell English) into `sample/src/main/res/font/`; without them the plain serif is used. User still has to supply the files (no network in sandbox); check OFL licences and credit them in README.
+- Background/wreath unchanged (original pn_background.jpg, pn_wreath.png).
 
-## Update: v1.0.11 (versionCode 12)
-User reported worse video quality and only ~4 videos in Projectivy's list on v1.0.10. v1.0.9 -> v1.0.10 changed only banner + PnStyle maxLines (no video code). To be safe, `StreamResolver.kt` was reverted to the v1.0.7 original (only "film"->"video" wording kept). Lost: playlist/search caching, search fallback, detailed failure reasons. Everything else (UI, FAQ, text, banner) kept.
-If the problem remains: check Stave Four quality setting, Stave Seven count, and "Notes · Last Gathering" line (how many entries failed / not finished).
+## Update v1.0.19
+- Removed the "Settings" breadcrumb word from the front page (`SettingsFragment` passes an empty breadcrumb). Mockup updated to match. Includes everything from v1.0.18 (untested).
 
-## Update: v1.0.12 (versionCode 13) — untested
-Goal: Projectivy sometimes got an empty/short list right after settings changes (gather takes ~26s). Added `BatchMemory.kt` (last finished batch + settings signature on disk, TTL 4.5h) and `provideVideos()` in `WallpaperProviderService`: (1) same signature -> return saved batch instantly, background refresh if >30 min old; (2) settings changed but >= min(count,8) links already in LinkCache -> instant batch from `StreamResolver.remembered()`, refresh in background; (3) else normal gather. `gatherVideos()` saves its result to BatchMemory. Background refresh is single-flight (`refreshing`). Video resolve code itself untouched (still v1.0.7).
-Collections kept as-is (user asked; I advised against removing them).
-
-## Update: v1.0.13 (versionCode 14)
-User found that Stave Six (Play One Collection) was the culprit for Projectivy not getting the full list; only "All ticked collections" worked. Cause not reproduced. Removed Stave Six entirely (ticking one collection in Stave One does the same); `soloCategory` pref still exists but `CatalogRepository.enabledItems` ignores it. Staves renumbered: Seven->Six (Videos per Gathering), Eight->Seven (Fetch Programme), Nine->Eight (Atmosphere). FAQ updated.
-
-## Update: v1.0.14 (versionCode 15)
-Removed the sweeping sheen from `PnGlisten` (user: "remove the shimmer"). Kept gold wash, edge, twinkling glints (+ sparkles), snow and slideshow.
-
-## Update: v1.0.15 (versionCode 16) — untested
-Bug: with Stave Six = "All", Projectivy's count varied (46, 60...). Causes (my v1.0.12 design): (a) quick path built a batch from whatever links were remembered; (b) an unfinished "All" batch (90 s deadline) was saved and served as if final. Fixes: quick path only for a fixed amount and only if it fills it; BatchMemory stores a `complete` flag (head line: signature, time, 0/1); incomplete saved batch is served but completed in background (up to 4 rounds, cache makes each round reach further); when the background batch is bigger than what was served, service broadcasts ACTION_WALLPAPER_PROVIDER_UPDATED so Projectivy re-asks. Gather threads 2 -> 3. `lastIncomplete = notFinished > 0 && results.size < wanted`.
-
-## Update: v1.0.16 (versionCode 17) — untested, new files
-- `PnRefreshJob.kt`: JobScheduler periodic job (3 h, network, persisted; RECEIVE_BOOT_COMPLETED added). It binds to `WallpaperProviderService` and calls `getWallpapers(Event.TimeElapsed)`, which already refreshes in the background if the saved batch is >30 min old. Scheduled from SettingsActivity.onCreate and Service.onCreate via `ensureScheduled`. Manifest: service `.PnRefreshJob` with BIND_JOB_SERVICE.
-- `ProblemsFragment.kt` ("Problem Videos"): lists `StreamResolver.failedVideos()`; select hides (`hiddenItems += key`). StreamResolver now keeps Fail(time, reason, count); 3+ failures rest 24 h.
-- `WelcomeFragment.kt`: first-run guide, shown once (`PreferencesManager.welcomed`).
-- FAQ: two new entries appended (Problem Videos, refresh by itself); Videos-per-gathering answer updated.
-- NOT done (offered but skipped): thumbnails in Stave Two, favourites, skip-video, fades, cozy mode, seasonal dates.
+## Update v1.0.20
+- Fonts now bundled (untested): `res/font/pn_title.ttf` = Cinzel Decorative Bold, `pn_body.ttf` / `pn_body_italic.ttf` = IM Fell English Regular/Italic (real italic file existed in the user's zip). OFL licences in `docs/licenses/`, credited in README. Includes v1.0.18/19 changes. If a font fails to load the code falls back to plain serif silently.
