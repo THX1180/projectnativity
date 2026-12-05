@@ -55,3 +55,9 @@ No build is pending. The user is testing v1.0.16 over a few days and will report
 ## Update v1.0.21 (from the user's TV photo of v1.0.20; UNTESTED)
 Fixed: (1) title "Projectnativity" wrapped to 2 lines -> `PnFit` shrinks one-line titles to fit (guidance title base 38sp, row titles base 24sp, which also fixes cut-off "Stave Three/Seven" titles); (2) row descriptions bigger (21sp), guidance quote 22sp; (3) rows leaked outside the gold frame while scrolling -> action list gets 6% top/bottom padding with clipToPadding in `PnActionsStylist.onCreateView`; (4) `pn_wreath.png` centre made transparent (original saved nowhere in repo; flood-filled the dark core) so snow/slideshow show through.
 Known: the green actions panel still runs to the screen edge behind the frame (user did not complain).
+
+## Upload from a tablet (no folders)
+`.github/workflows/unpack.yml` (new) unpacks any `*.zip` uploaded to the repo root over the project (excluding `.github`), deletes the zip, commits and starts `build.yml` via `gh workflow run`. `build.yml` now ignores `*.zip` pushes. Setup is a one-time manual step by the user (create `.github/workflows/unpack.yml` in the GitHub web editor, add the `- '*.zip'` line to build.yml). Files deleted in a newer zip are NOT deleted from the repo. UNTESTED.
+
+## Update v1.0.22
+- v1.0.21 failed to compile: `GuidedActionsStylist.onCreateView(inflater, container)` takes a NON-null `ViewGroup` (fixed in `PnActionsStylist`). The zip-unpack workflow itself worked (it started the build). Still untested on the TV.

@@ -143,7 +143,7 @@ class PnGuidanceStylist : GuidanceStylist() {
 }
 
 class PnActionsStylist : GuidedActionsStylist() {
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?): View {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup): View {
         val view = super.onCreateView(inflater, container)
         // Keep the rows inside the golden frame: they are cut off at its inner edge while scrolling
         val screenH = inflater.context.resources.displayMetrics.heightPixels
