@@ -4,6 +4,9 @@ import android.content.Context
 import android.graphics.Color
 import android.os.Build
 import android.graphics.Typeface
+import android.text.TextPaint
+import android.util.TypedValue
+import android.widget.TextView
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -53,6 +56,34 @@ object PnLook {
     fun bodyItalic(context: Context): Typeface = fonts(context).third
 }
 
+/** Keeps a one-line title on one line by shrinking its text only when it would not fit. */
+object PnFit {
+    private val bases = java.util.WeakHashMap<TextView, Float>()
+
+    fun install(tv: TextView, baseSp: Float) {
+        val px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, baseSp, tv.resources.displayMetrics)
+        val firstTime = bases[tv] == null
+        bases[tv] = px
+        tv.maxLines = 1
+        tv.ellipsize = null
+        if (firstTime) {
+            tv.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> fit(v as TextView) }
+        }
+        fit(tv)
+        tv.post { fit(tv) }
+    }
+
+    private fun fit(tv: TextView) {
+        val base = bases[tv] ?: return
+        val avail = tv.width - tv.compoundPaddingLeft - tv.compoundPaddingRight
+        if (avail <= 0) return
+        val paint = TextPaint(tv.paint).apply { textSize = base; typeface = tv.typeface }
+        val w = paint.measureText(tv.text?.toString() ?: "")
+        val target = if (w > avail) base * avail / w * 0.96f else base
+        if (kotlin.math.abs(tv.textSize - target) > 0.5f) tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, target)
+    }
+}
+
 class PnGuidanceStylist : GuidanceStylist() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, guidance: Guidance): View {
         val view = super.onCreateView(inflater, container, guidance)
@@ -60,10 +91,12 @@ class PnGuidanceStylist : GuidanceStylist() {
         titleView?.let {
             it.setTextColor(PnLook.GOLD)
             it.typeface = PnLook.title(ctx)
+            PnFit.install(it, 38f)   // "Projectnativity" must stay on one line
         }
         descriptionView?.let {
             it.setTextColor(PnLook.PARCHMENT)
             it.typeface = PnLook.bodyItalic(ctx)
+            it.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
             // never cut the text short with "..."
             it.maxLines = 12
             it.ellipsize = null
@@ -110,15 +143,29 @@ class PnGuidanceStylist : GuidanceStylist() {
 }
 
 class PnActionsStylist : GuidedActionsStylist() {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?): View {
+        val view = super.onCreateView(inflater, container)
+        // Keep the rows inside the golden frame: they are cut off at its inner edge while scrolling
+        val screenH = inflater.context.resources.displayMetrics.heightPixels
+        actionsGridView?.let { grid ->
+            val pad = (screenH * 0.06f).toInt()
+            grid.setPadding(grid.paddingLeft, pad, grid.paddingRight, pad)
+            grid.clipToPadding = true
+        }
+        return view
+    }
+
     override fun onBindViewHolder(vh: GuidedActionsStylist.ViewHolder, action: GuidedAction) {
         super.onBindViewHolder(vh, action)
         vh.titleView?.let {
             it.setTextColor(PnLook.GOLD)
             it.typeface = PnLook.title(vh.itemView.context)
+            PnFit.install(it, 24f)   // long titles shrink a little instead of being cut off
         }
         vh.descriptionView?.let {
             it.setTextColor(PnLook.PARCHMENT)
             it.typeface = PnLook.bodyItalic(vh.itemView.context)
+            it.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)   // bigger for reading from the sofa
         }
         // The golden glow that follows the selection
         vh.itemView.background = PnGlisten(vh.itemView.resources.displayMetrics.density)

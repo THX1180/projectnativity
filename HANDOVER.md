@@ -51,3 +51,7 @@ No build is pending. The user is testing v1.0.16 over a few days and will report
 
 ## Update v1.0.20
 - Fonts now bundled (untested): `res/font/pn_title.ttf` = Cinzel Decorative Bold, `pn_body.ttf` / `pn_body_italic.ttf` = IM Fell English Regular/Italic (real italic file existed in the user's zip). OFL licences in `docs/licenses/`, credited in README. Includes v1.0.18/19 changes. If a font fails to load the code falls back to plain serif silently.
+
+## Update v1.0.21 (from the user's TV photo of v1.0.20; UNTESTED)
+Fixed: (1) title "Projectnativity" wrapped to 2 lines -> `PnFit` shrinks one-line titles to fit (guidance title base 38sp, row titles base 24sp, which also fixes cut-off "Stave Three/Seven" titles); (2) row descriptions bigger (21sp), guidance quote 22sp; (3) rows leaked outside the gold frame while scrolling -> action list gets 6% top/bottom padding with clipToPadding in `PnActionsStylist.onCreateView`; (4) `pn_wreath.png` centre made transparent (original saved nowhere in repo; flood-filled the dark core) so snow/slideshow show through.
+Known: the green actions panel still runs to the screen edge behind the frame (user did not complain).
