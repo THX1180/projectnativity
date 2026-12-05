@@ -4,7 +4,8 @@ on:
   push:
     branches: [ main ]
     paths-ignore:
-      - 'catalog.json'
+      - 'programme.txt'
+      - '*.zip'
       - '**.md'
   workflow_dispatch:
 
@@ -55,3 +56,4 @@ jobs:
             Christmas YouTube video wallpaper plugin for Projectivy Launcher.
             Download **Projectnativity.apk** below and install it on your Android/Google TV.
           files: dist/Projectnativity.apk
+          
