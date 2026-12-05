@@ -1,0 +1,50 @@
+name: Unpack uploaded zip
+
+# Upload ONE zip file (e.g. projectnativity-v1_0_21.zip) to the main page of the repository.
+# This unpacks it over the project, deletes the zip, and starts a new build.
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '*.zip'
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Unpack, commit and start the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          if ! ls ./*.zip > /dev/null 2>&1; then
+            echo "No zip file found, nothing to do."
+            exit 0
+          fi
+          ZIP="$(ls -t ./*.zip | head -1)"
+          echo "Unpacking $ZIP"
+          rm -rf /tmp/new && mkdir /tmp/new
+          unzip -q "$ZIP" -d /tmp/new
+          SRC=/tmp/new
+          # If everything sits inside one top folder, go into it
+          if [ "$(ls -A /tmp/new | wc -l)" = "1" ] && [ -d "/tmp/new/$(ls -A /tmp/new)" ]; then
+            SRC="/tmp/new/$(ls -A /tmp/new)"
+          fi
+          # Copy everything over the project, but never touch the workflow files themselves
+          tar -C "$SRC" --exclude=./.github --exclude=./.git -cf - . | tar -xf -
+          rm -f ./*.zip
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -m "Update from uploaded zip" || echo "Nothing changed"
+          git push
+          gh workflow run build.yml
+          
