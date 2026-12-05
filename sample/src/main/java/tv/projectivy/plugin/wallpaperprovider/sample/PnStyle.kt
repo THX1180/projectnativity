@@ -60,10 +60,10 @@ object PnLook {
 object PnFit {
     private val bases = java.util.WeakHashMap<TextView, Float>()
 
-    fun install(tv: TextView, baseSp: Float) {
-        val px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, baseSp, tv.resources.displayMetrics)
+    /** Only ever shrinks: the size the view had when first seen stays the maximum. */
+    fun install(tv: TextView) {
         val firstTime = bases[tv] == null
-        bases[tv] = px
+        if (firstTime) bases[tv] = tv.textSize
         tv.maxLines = 1
         tv.ellipsize = null
         if (firstTime) {
@@ -91,7 +91,7 @@ class PnGuidanceStylist : GuidanceStylist() {
         titleView?.let {
             it.setTextColor(PnLook.GOLD)
             it.typeface = PnLook.title(ctx)
-            PnFit.install(it, 38f)   // "Projectnativity" must stay on one line
+            PnFit.install(it)   // "Projectnativity" must stay on one line
         }
         descriptionView?.let {
             it.setTextColor(PnLook.PARCHMENT)
@@ -160,7 +160,7 @@ class PnActionsStylist : GuidedActionsStylist() {
         vh.titleView?.let {
             it.setTextColor(PnLook.GOLD)
             it.typeface = PnLook.title(vh.itemView.context)
-            PnFit.install(it, 24f)   // long titles shrink a little instead of being cut off
+            PnFit.install(it)   // long titles shrink a little instead of being cut off
         }
         vh.descriptionView?.let {
             it.setTextColor(PnLook.PARCHMENT)

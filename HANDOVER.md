@@ -61,3 +61,6 @@ Known: the green actions panel still runs to the screen edge behind the frame (u
 
 ## Update v1.0.22
 - v1.0.21 failed to compile: `GuidedActionsStylist.onCreateView(inflater, container)` takes a NON-null `ViewGroup` (fixed in `PnActionsStylist`). The zip-unpack workflow itself worked (it started the build). Still untested on the TV.
+
+## Update v1.0.23
+- v1.0.22 (first build that compiled) showed row titles clipped at the top on the TV. Likely cause: `PnFit` forced a 24sp base size, bigger than leanback's default, so the Cinzel line no longer fitted the row's fixed title box. `PnFit` now only SHRINKS (max = the size the view had when first seen). Font metrics themselves are fine (hhea ascent 976 > cap height ~760). Untested; if titles are still clipped, look at leanback's title box height / lineSpacing for rows.
