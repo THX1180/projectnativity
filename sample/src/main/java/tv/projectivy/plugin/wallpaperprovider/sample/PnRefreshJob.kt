@@ -74,6 +74,31 @@ class PnRefreshJob : android.app.job.JobService() {
         private const val STAY_MS = 150_000L
         private const val EVERY_MS = 3L * 60 * 60 * 1000
 
+        /**
+         * First start only: wakes the provider service for a couple of minutes so it can do its first
+         * gathering right away (its own start-up does the work), instead of waiting for Projectivy or the job.
+         */
+        fun warmUp(context: Context) {
+            val app = context.applicationContext
+            try {
+                PreferencesManager.init(app)
+                if (PreferencesManager.initialSyncDone) return
+                val conn = object : ServiceConnection {
+                    override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+                        Handler(Looper.getMainLooper()).postDelayed({
+                            try { app.unbindService(this) } catch (_: Exception) {}
+                        }, STAY_MS)
+                    }
+
+                    override fun onServiceDisconnected(name: ComponentName?) {}
+                }
+                val intent = Intent(app, WallpaperProviderService::class.java).setAction("tv.projectivy.plugin.WALLPAPER_PROVIDER")
+                app.bindService(intent, conn, Context.BIND_AUTO_CREATE)
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not warm up", e)
+            }
+        }
+
         /** Makes sure the repeating refresh is set up (safe to call as often as you like). */
         fun ensureScheduled(context: Context) {
             try {

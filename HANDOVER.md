@@ -64,3 +64,6 @@ Known: the green actions panel still runs to the screen edge behind the frame (u
 
 ## Update v1.0.23
 - v1.0.22 (first build that compiled) showed row titles clipped at the top on the TV. Likely cause: `PnFit` forced a 24sp base size, bigger than leanback's default, so the Cinzel line no longer fitted the row's fixed title box. `PnFit` now only SHRINKS (max = the size the view had when first seen). Font metrics themselves are fine (hhea ascent 976 > cap height ~760). Untested; if titles are still clipped, look at leanback's title box height / lineSpacing for rows.
+
+## Update v1.0.24 (first-start sync, UNTESTED)
+Problem: after a fresh install the first batch Projectivy got was incomplete/stale until the user ticked+unticked a collection (that sets `dirty`, and `SettingsActivity.onStop` then broadcasts PREFS_CHANGED so Projectivy asks again). Fix: `PreferencesManager.initialSyncDone` flag; on first service start (`onCreate`) and on first Settings open (`PnRefreshJob.warmUp`) a background gathering runs; after the first non-empty gathering `finishInitialSync` sets the flag and sends the same PREFS_CHANGED broadcast to Projectivy 4s later. If offline/empty the flag stays false and it retries next start.

@@ -51,6 +51,7 @@ class SettingsActivity : FragmentActivity() {
             }
         }
         PnRefreshJob.ensureScheduled(this)
+        PnRefreshJob.warmUp(this)   // first start only: starts the first gathering in the background
     }
 
     /** Hides every settings page except the top one. */

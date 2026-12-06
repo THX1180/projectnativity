@@ -37,6 +37,7 @@ object PreferencesManager {
     private const val KEY_CATALOG_URL = "pn_catalog_url"
     private const val KEY_LAST_REPORT = "pn_last_report"
     private const val KEY_ATMOSPHERE = "pn_atmosphere"
+    private const val KEY_INITIAL_SYNC = "pn_initial_sync"
 
     const val DEFAULT_CATALOG_URL =
         "https://raw.githubusercontent.com/THX1180/projectnativity/main/programme.txt"
@@ -147,6 +148,13 @@ object PreferencesManager {
         get() = preferences.getInt(KEY_ATMOSPHERE, 1)
         set(value) {
             preferences.edit().putInt(KEY_ATMOSPHERE, value).apply()
+        }
+
+    /** True once the very first gathering has finished and Projectivy has been told about it. */
+    var initialSyncDone: Boolean
+        get() = preferences.getBoolean(KEY_INITIAL_SYNC, false)
+        set(value) {
+            preferences.edit().putBoolean(KEY_INITIAL_SYNC, value).apply()
         }
 
     /** A one-line note about the most recent gathering, shown on the settings page. */

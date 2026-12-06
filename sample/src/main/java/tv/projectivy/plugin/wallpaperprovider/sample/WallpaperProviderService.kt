@@ -26,6 +26,9 @@ class WallpaperProviderService : Service() {
         PreferencesManager.init(this)
         LinkCache.init(this)
         PnRefreshJob.ensureScheduled(this)
+        // First ever start: gather quietly right now, then tell Projectivy (the same thing that happens
+        // after ticking and unticking a collection), so nobody has to do that by hand
+        if (!PreferencesManager.initialSyncDone) refreshInBackground()
     }
 
     override fun onBind(intent: Intent): IBinder {
@@ -94,6 +97,7 @@ class WallpaperProviderService : Service() {
         }
         val result = gatherVideos()
         servedSize = result.size
+        finishInitialSync(result.size)
         if (lastIncomplete) refreshInBackground()   // carry on with the entries that were not reached
         return result
     }
@@ -124,6 +128,18 @@ class WallpaperProviderService : Service() {
         return if (PreferencesManager.shuffle) out.shuffled() else out
     }
 
+    /**
+     * After the first successful gathering, tell Projectivy once (a few seconds later, so it has finished
+     * with any answer it is still processing) to ask again and pick up the complete, correct batch.
+     * Returns true when that notice was scheduled.
+     */
+    private fun finishInitialSync(count: Int): Boolean {
+        if (count <= 0 || PreferencesManager.initialSyncDone) return false
+        PreferencesManager.initialSyncDone = true
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ tellProjectivy() }, 4000L)
+        return true
+    }
+
     private fun tellProjectivy() {
         try {
             val intent = Intent(WallpaperProviderContract.ACTION_WALLPAPER_PROVIDER_UPDATED).apply {
@@ -149,9 +165,10 @@ class WallpaperProviderService : Service() {
                     round++
                 } while (lastIncomplete && round < 4)
                 // Tell Projectivy when the new batch is bigger than what it was given, so its list fills up by itself
+                val toldAlready = finishInitialSync(result.size)
                 if (result.size > servedSize) {
                     servedSize = result.size
-                    tellProjectivy()
+                    if (!toldAlready) tellProjectivy()
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Background refresh failed", e)
