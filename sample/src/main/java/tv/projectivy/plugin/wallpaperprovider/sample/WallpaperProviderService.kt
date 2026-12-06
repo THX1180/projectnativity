@@ -81,22 +81,28 @@ class WallpaperProviderService : Service() {
                     servedSize = saved.wallpapers.size
                     return saved.wallpapers
                 }
-                // Only for a fixed amount, and only when the remembered links fill it completely
+                // Answer at once from remembered links when they fill a fixed amount, or (for "All") when there are any;
+                // the quiet refresh then completes the batch and tells Projectivy when it is bigger
                 val target = PreferencesManager.itemsPerGathering
-                if (target > 0) {
-                    val quick = fromRememberedLinks(items)
-                    if (quick.size >= target) {
-                        refreshInBackground()
-                        servedSize = quick.size
-                        return quick
-                    }
+                val quick = fromRememberedLinks(items)
+                val enough = if (target > 0) quick.size >= target else quick.isNotEmpty()
+                if (enough) {
+                    servedSize = quick.size
+                    refreshInBackground()
+                    return quick
                 }
             }
         } catch (e: Exception) {
             Log.w(TAG, "Quick answer failed, gathering instead", e)
         }
+        val gatherStart = System.currentTimeMillis()
         val result = gatherVideos()
         servedSize = result.size
+        // A long gathering (e.g. "All") may have outlasted Projectivy's patience: tell it to ask again,
+        // it then gets the finished, remembered batch instantly
+        if (result.isNotEmpty() && (System.currentTimeMillis() - gatherStart > 8000L || PreferencesManager.itemsPerGathering <= 0)) {
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ tellProjectivy() }, 3000L)
+        }
         finishInitialSync(result.size)
         if (lastIncomplete) refreshInBackground()   // carry on with the entries that were not reached
         return result
