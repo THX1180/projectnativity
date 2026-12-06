@@ -54,6 +54,8 @@ object StreamResolver {
     @Volatile private var pauseStep = 0
     @Volatile private var trouble = 0
     @Volatile private var lastGoodAt = 0L
+    @Volatile private var botCheck = false
+    @Volatile private var botStep = 0
 
     fun isPaused() = System.currentTimeMillis() < pausedUntil
     fun skippedCount() = skipped.get()
@@ -66,7 +68,10 @@ object StreamResolver {
         if (degraded.get() > 0) parts.add("${degraded.get()} only in low quality")
         if (isPaused()) {
             val clock = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(pausedUntil))
-            parts.add("asking YouTube paused until $clock because it kept refusing")
+            parts.add(
+                if (botCheck) "YouTube is blocking this internet connection for now (it asks for a robot check); waiting until $clock"
+                else "asking YouTube paused until $clock because it kept refusing"
+            )
         }
         return parts.joinToString(", ")
     }
@@ -77,9 +82,23 @@ object StreamResolver {
         pausedUntil = 0L
         pauseStep = 0
         trouble = 0
+        botCheck = false
+        botStep = 0
+    }
+
+    /** YouTube says "sign in to confirm you're not a bot": the whole connection is blocked for a while. Leave it alone. */
+    @Synchronized
+    private fun botBlocked() {
+        if (isPaused() && botCheck) return   // several threads see the same refusal at once
+        val minutes = longArrayOf(30, 60, 120, 240, 360)[minOf(botStep, 4)]
+        pausedUntil = System.currentTimeMillis() + minutes * 60_000L
+        botCheck = true
+        botStep++
     }
 
     private fun goodAnswer() {
+        botCheck = false
+        botStep = 0
         trouble = 0
         pauseStep = 0
         lastGoodAt = System.currentTimeMillis()
@@ -147,6 +166,8 @@ object StreamResolver {
                 return null
             }
         }
+        // A short random pause before every real request, so we never hit YouTube in a burst
+        try { Thread.sleep(250L + (Math.random() * 450).toLong()) } catch (_: InterruptedException) {}
         return try {
             val info = StreamInfo.getInfo(pageUrl)
             val picked = pickStream(info, maxHeight, maxFps)
@@ -171,6 +192,11 @@ object StreamResolver {
             resolved
         } catch (e: Exception) {
             Log.w(TAG, "Could not resolve $pageUrl", e)
+            if (e.javaClass.simpleName.contains("SignInConfirmNotBot") || (e.message ?: "").contains("not a bot", ignoreCase = true)) {
+                botBlocked()
+                noteError("YouTube bot check: ${e.message ?: ""}")
+                return null
+            }
             markFailed(pageUrl, "${e.javaClass.simpleName}: ${e.message ?: ""}")
             problem()
             noteError("${e.javaClass.simpleName}: ${e.message ?: ""}")

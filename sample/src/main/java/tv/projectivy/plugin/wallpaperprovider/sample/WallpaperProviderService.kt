@@ -201,7 +201,7 @@ class WallpaperProviderService : Service() {
                         if (!first) tellProjectivy()
                         told++
                     }
-                } while (lastIncomplete && round < 6)
+                } while (lastIncomplete && round < 3)
                 val clock = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
                 PreferencesManager.lastReport = PreferencesManager.lastReport +
                     " | Background: $round round(s), Projectivy told $told time(s), last told size $servedSize ($clock)"
@@ -233,7 +233,7 @@ class WallpaperProviderService : Service() {
         val candidates = if (all) ordered else ordered.take(target * 2 + 6)
         val wanted = if (all) Int.MAX_VALUE else target
 
-        val pool = Executors.newFixedThreadPool(3) { r ->
+        val pool = Executors.newFixedThreadPool(2) { r ->
             Thread {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
                 r.run()

@@ -16,7 +16,7 @@ object BatchMemory {
     private const val TAG = "PnBatchMemory"
     private const val FILE = "last_batch.txt"
     const val TTL_MS = 270L * 60 * 1000       // stream links last about 6 hours; stay well inside that
-    const val REFRESH_MS = 30L * 60 * 1000    // after this, a new batch is gathered in the background
+    const val REFRESH_MS = 90L * 60 * 1000    // after this, a new batch is gathered in the background (gentle on YouTube)
 
     class Batch(val signature: String, val time: Long, val wallpapers: List<Wallpaper>, val complete: Boolean)
 
