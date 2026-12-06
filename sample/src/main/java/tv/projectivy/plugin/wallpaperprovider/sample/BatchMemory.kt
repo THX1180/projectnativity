@@ -22,6 +22,13 @@ object BatchMemory {
 
     private val lock = Any()
 
+    /** Forgets the remembered batch. */
+    fun clear(context: Context) {
+        synchronized(lock) {
+            try { File(context.applicationContext.filesDir, FILE).delete() } catch (e: Exception) { Log.w(TAG, "Could not delete batch", e) }
+        }
+    }
+
     fun save(context: Context, signature: String, wallpapers: List<Wallpaper>, complete: Boolean) {
         if (wallpapers.isEmpty()) return
         synchronized(lock) {

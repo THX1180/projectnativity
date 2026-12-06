@@ -142,7 +142,19 @@ class SettingsFragment : PnStepFragment() {
                 updateDescription(ID_ATMOS, atmosphereText())
                 (activity as? SettingsActivity)?.applyAtmosphere()
             }
-            ID_REPORT -> updateDescription(ID_REPORT, reportText())
+            ID_REPORT -> {
+                // Forget everything old (failures, pauses, remembered links and batch) and try again from scratch
+                val appContext = requireContext().applicationContext
+                toast(R.string.reset_retry)
+                Thread {
+                    StreamResolver.resetAll()
+                    LinkCache.clear()
+                    BatchMemory.clear(appContext)
+                    val running = WallpaperProviderService.instance
+                    if (running != null) running.refreshInBackground() else PnRefreshJob.kickNow(appContext)
+                }.start()
+                updateDescription(ID_REPORT, reportText())
+            }
             ID_REFRESH -> {
                 toast(R.string.refreshing)
                 val appContext = requireContext().applicationContext

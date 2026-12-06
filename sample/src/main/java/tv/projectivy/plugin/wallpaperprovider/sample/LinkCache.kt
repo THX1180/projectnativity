@@ -51,6 +51,14 @@ object LinkCache {
         map[key] = Entry(System.currentTimeMillis(), resolved)
     }
 
+    /** Forgets every remembered link (memory and disk). */
+    fun clear() {
+        map.clear()
+        synchronized(lock) {
+            try { file?.delete() } catch (e: Exception) { Log.w(TAG, "Could not delete link cache", e) }
+        }
+    }
+
     fun save() {
         synchronized(lock) {
             try {

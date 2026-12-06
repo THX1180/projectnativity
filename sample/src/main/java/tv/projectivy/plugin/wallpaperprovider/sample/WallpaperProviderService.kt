@@ -24,6 +24,7 @@ class WallpaperProviderService : Service() {
         super.onCreate()
         PreferencesManager.init(this)
         LinkCache.init(this)
+        instance = this
         PnRefreshJob.ensureScheduled(this)
         // First ever start: gather quietly right now, then tell Projectivy (the same thing that happens
         // after ticking and unticking a collection), so nobody has to do that by hand
@@ -99,7 +100,8 @@ class WallpaperProviderService : Service() {
                 val saved = BatchMemory.load(applicationContext, signature(items))
                 if (saved != null) {
                     // an unfinished batch (e.g. "All" that ran out of time) is completed in the background right away
-                    if (!saved.complete || System.currentTimeMillis() - saved.time > BatchMemory.REFRESH_MS) refreshInBackground()
+                    if (!saved.complete || System.currentTimeMillis() - saved.time > BatchMemory.REFRESH_MS ||
+                        saved.wallpapers.size < minGood(items.size, PreferencesManager.itemsPerGathering)) refreshInBackground()
                     servedSize = saved.wallpapers.size
                     return saved.wallpapers
                 }
@@ -181,7 +183,7 @@ class WallpaperProviderService : Service() {
         }
     }
 
-    private fun refreshInBackground() {
+    fun refreshInBackground() {
         if (!tryStartRefresh()) return
         Thread {
             try {
@@ -286,6 +288,16 @@ class WallpaperProviderService : Service() {
                 "$failed entries gave nothing, $notFinished not finished, $fromMemory videos from memory. " +
                 "First error: ${error ?: "none"}"
         lastIncomplete = notFinished > 0 && results.size < wanted
+        val status = StreamResolver.statusText()
+        if (status.isNotEmpty()) PreferencesManager.lastReport = PreferencesManager.lastReport + " | " + status
+        // A thin or low-quality result must never replace a good remembered batch
+        val poor = found.size < minGood(items.size, target) || StreamResolver.degradedCount() * 2 > found.size
+        if (poor) {
+            lastIncomplete = false   // no quick repeat rounds: asking again soon would only annoy YouTube
+            val keep = BatchMemory.load(applicationContext, batchSignature)
+            if (keep != null) return keep.wallpapers
+            return found
+        }
         BatchMemory.save(applicationContext, batchSignature, found, complete = !lastIncomplete)
         return found
     }
@@ -314,7 +326,16 @@ class WallpaperProviderService : Service() {
         return out
     }
 
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
     companion object {
         private const val TAG = "PnService"
+        @Volatile var instance: WallpaperProviderService? = null
+
+        /** How many videos a batch needs to be worth keeping: half of what was asked for (at least one). */
+        fun minGood(itemCount: Int, target: Int): Int = maxOf(1, minOf(itemCount, if (target > 0) target else itemCount) / 2)
     }
 }

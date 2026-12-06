@@ -99,6 +99,27 @@ class PnRefreshJob : android.app.job.JobService() {
             }
         }
 
+        /** Wakes the service for a couple of minutes; its start-up gathers quietly if there is no good batch. */
+        fun kickNow(context: Context) {
+            val app = context.applicationContext
+            try {
+                PreferencesManager.init(app)
+                val conn = object : ServiceConnection {
+                    override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+                        Handler(Looper.getMainLooper()).postDelayed({
+                            try { app.unbindService(this) } catch (_: Exception) {}
+                        }, STAY_MS)
+                    }
+
+                    override fun onServiceDisconnected(name: ComponentName?) {}
+                }
+                val intent = Intent(app, WallpaperProviderService::class.java).setAction("tv.projectivy.plugin.WALLPAPER_PROVIDER")
+                app.bindService(intent, conn, Context.BIND_AUTO_CREATE)
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not start the service", e)
+            }
+        }
+
         /** Makes sure the repeating refresh is set up (safe to call as often as you like). */
         fun ensureScheduled(context: Context) {
             try {

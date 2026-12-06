@@ -46,7 +46,58 @@ object StreamResolver {
     private class Fail(val time: Long, val reason: String, val count: Int)
     private val failures = java.util.concurrent.ConcurrentHashMap<String, Fail>()
 
+    // When YouTube limits this connection, nearly everything fails at once. That is not the videos' fault,
+    // so we stop asking for a while (longer each time) instead of hammering YouTube, and we do not blame the videos.
+    private val skipped = java.util.concurrent.atomic.AtomicInteger(0)
+    private val degraded = java.util.concurrent.atomic.AtomicInteger(0)
+    @Volatile private var pausedUntil = 0L
+    @Volatile private var pauseStep = 0
+    @Volatile private var trouble = 0
+    @Volatile private var lastGoodAt = 0L
+
+    fun isPaused() = System.currentTimeMillis() < pausedUntil
+    fun skippedCount() = skipped.get()
+    fun degradedCount() = degraded.get()
+
+    /** A short sentence for the "Last gathering" note. */
+    fun statusText(): String {
+        val parts = mutableListOf<String>()
+        if (skipped.get() > 0) parts.add("${skipped.get()} skipped")
+        if (degraded.get() > 0) parts.add("${degraded.get()} only in low quality")
+        if (isPaused()) {
+            val clock = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(pausedUntil))
+            parts.add("asking YouTube paused until $clock because it kept refusing")
+        }
+        return parts.joinToString(", ")
+    }
+
+    /** Forget every failure and pause (used by the reset on the Notes line). */
+    fun resetAll() {
+        failures.clear()
+        pausedUntil = 0L
+        pauseStep = 0
+        trouble = 0
+    }
+
+    private fun goodAnswer() {
+        trouble = 0
+        pauseStep = 0
+        lastGoodAt = System.currentTimeMillis()
+    }
+
+    private fun problem() {
+        trouble++
+        if (trouble >= 6) {
+            val minutes = longArrayOf(10, 20, 40, 60)[minOf(pauseStep, 3)]
+            pausedUntil = System.currentTimeMillis() + minutes * 60_000L
+            pauseStep++
+            trouble = 0
+        }
+    }
+
     private fun markFailed(pageUrl: String, reason: String) {
+        // Only blame a video when other videos worked a moment ago; otherwise it is YouTube or the network
+        if (System.currentTimeMillis() - lastGoodAt > 10 * 60_000L) return
         val old = failures[pageUrl]
         failures[pageUrl] = Fail(System.currentTimeMillis(), reason.take(80), (old?.count ?: 0) + 1)
     }
@@ -61,7 +112,11 @@ object StreamResolver {
     }
     private val firstError = java.util.concurrent.atomic.AtomicReference<String?>(null)
 
-    fun resetErrors() = firstError.set(null)
+    fun resetErrors() {
+        firstError.set(null)
+        skipped.set(0)
+        degraded.set(0)
+    }
     fun firstErrorText(): String? = firstError.get()
     private fun noteError(text: String) {
         firstError.compareAndSet(null, text.take(90))
@@ -81,38 +136,53 @@ object StreamResolver {
         LinkCache.get(key)?.let {
             return Resolved(it.streamUrl, it.title, it.author, it.pageUrl, fromMemory = true)
         }
+        if (isPaused()) {
+            skipped.incrementAndGet()
+            return null
+        }
         failures[pageUrl]?.let { f ->
             val rest = if (f.count >= 5) LONG_FAIL_MS else FAIL_MS
             if (System.currentTimeMillis() - f.time < rest) {
-                noteError("skipped, failed recently: $pageUrl")
+                skipped.incrementAndGet()
                 return null
             }
         }
         return try {
             val info = StreamInfo.getInfo(pageUrl)
-            val streamUrl = pickStream(info, maxHeight, maxFps)
-            if (streamUrl == null) {
+            val picked = pickStream(info, maxHeight, maxFps)
+            if (picked == null) {
                 markFailed(pageUrl, "no playable stream")
+                problem()
                 noteError("no playable stream: $pageUrl")
                 return null
             }
-            val resolved = Resolved(streamUrl, info.name ?: "", info.uploaderName, pageUrl)
+            val resolved = Resolved(picked.first, info.name ?: "", info.uploaderName, pageUrl)
+            // YouTube sometimes only offers 360p. Use it this time, but do not remember it,
+            // so the next gathering tries again for a proper picture.
+            if (picked.second in 1..360 && maxHeight >= 720) {
+                degraded.incrementAndGet()
+                problem()
+                noteError("only ${picked.second}p offered: $pageUrl")
+                return resolved
+            }
             LinkCache.put(key, resolved)
             failures.remove(pageUrl)
+            goodAnswer()
             resolved
         } catch (e: Exception) {
             Log.w(TAG, "Could not resolve $pageUrl", e)
             markFailed(pageUrl, "${e.javaClass.simpleName}: ${e.message ?: ""}")
+            problem()
             noteError("${e.javaClass.simpleName}: ${e.message ?: ""}")
             null
         }
     }
 
-    private fun pickStream(info: StreamInfo, maxHeight: Int, maxFps: Int): String? {
+    private fun pickStream(info: StreamInfo, maxHeight: Int, maxFps: Int): Pair<String, Int>? {
         // Live streams (e.g. 24/7 fireplaces) come as an HLS playlist
         if (info.streamType == StreamType.LIVE_STREAM) {
             val hls = info.hlsUrl
-            return if (!hls.isNullOrEmpty()) hls else null
+            return if (!hls.isNullOrEmpty()) hls to 0 else null
         }
 
         // Sound is switched off in Projectivy, so picture-only streams are ideal: they go up to 1080p
@@ -133,10 +203,10 @@ object StreamResolver {
         val best = (if (smooth.isNotEmpty()) smooth else fitting)
             .maxWithOrNull(compareBy<VideoStream>({ it.height }, { it.fps }))
             ?: pool.minByOrNull { it.height }
-        if (best != null) return best.content
+        if (best != null) return best.content to best.height
 
         val hls = info.hlsUrl
-        return if (!hls.isNullOrEmpty()) hls else null
+        return if (!hls.isNullOrEmpty()) hls to 0 else null
     }
 
     /** Playlists give up to this many videos each gathering; searches give fewer. */
