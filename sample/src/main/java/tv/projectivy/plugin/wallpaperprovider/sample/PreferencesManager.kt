@@ -137,7 +137,7 @@ object PreferencesManager {
 
     /** How many films are gathered each time Projectivy asks. */
     var itemsPerGathering: Int
-        get() = preferences.getInt(KEY_ITEMS_PER_GATHERING, 20)
+        get() = preferences.getInt(KEY_ITEMS_PER_GATHERING, 20).let { if (it <= 0) 30 else it }   // the old "All" mode became 30
         set(value) {
             preferences.edit().putInt(KEY_ITEMS_PER_GATHERING, value).apply()
             dirty = true

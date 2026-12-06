@@ -91,8 +91,7 @@ class SettingsFragment : PnStepFragment() {
 
     private fun qualityText(): String = getString(R.string.stave_quality_desc, "${PreferencesManager.maxHeight}p · ${PreferencesManager.maxFps}fps")
     private fun countText(): String =
-        if (PreferencesManager.itemsPerGathering <= 0) getString(R.string.stave_count_all)
-        else getString(R.string.stave_count_desc, PreferencesManager.itemsPerGathering.toString())
+        getString(R.string.stave_count_desc, PreferencesManager.itemsPerGathering.toString())
 
     private fun atmosphereText(): String =
         getString(if (PreferencesManager.atmosphere > 0) R.string.atmosphere_on else R.string.atmosphere_off)
@@ -128,7 +127,7 @@ class SettingsFragment : PnStepFragment() {
                 updateDescription(ID_QUALITY, qualityText())
             }
             ID_COUNT -> {
-                val options = listOf(6, 10, 20, 30, 0)
+                val options = listOf(6, 10, 20, 30, 50)
                 val next = options[(options.indexOf(PreferencesManager.itemsPerGathering) + 1) % options.size]
                 PreferencesManager.itemsPerGathering = next
                 updateDescription(ID_COUNT, countText())

@@ -41,8 +41,8 @@ object StreamResolver {
         val fromMemory: Boolean = false
     )
 
-    private const val FAIL_MS = 60L * 60 * 1000   // a video that failed is left alone for an hour
-    private const val LONG_FAIL_MS = 24L * 60 * 60 * 1000   // a video that keeps failing rests for a day
+    private const val FAIL_MS = 10L * 60 * 1000   // a video that failed is left alone for ten minutes
+    private const val LONG_FAIL_MS = 24L * 60 * 60 * 1000   // a video that keeps failing (5 times) rests for a day
     private class Fail(val time: Long, val reason: String, val count: Int)
     private val failures = java.util.concurrent.ConcurrentHashMap<String, Fail>()
 
@@ -82,7 +82,7 @@ object StreamResolver {
             return Resolved(it.streamUrl, it.title, it.author, it.pageUrl, fromMemory = true)
         }
         failures[pageUrl]?.let { f ->
-            val rest = if (f.count >= 3) LONG_FAIL_MS else FAIL_MS
+            val rest = if (f.count >= 5) LONG_FAIL_MS else FAIL_MS
             if (System.currentTimeMillis() - f.time < rest) {
                 noteError("skipped, failed recently: $pageUrl")
                 return null

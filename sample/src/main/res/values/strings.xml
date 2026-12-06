@@ -35,7 +35,6 @@
     <string name="order_in_order">In order: the programme as written, from the top (select to change)</string>
 
 
-    <string name="stave_count_all">All the videos, every time (select to change; may take a minute or two to load)</string>
     <string name="stave_count">Stave Six · Videos per Gathering</string>
     <string name="stave_count_desc">%1$s videos at a time (select to change)</string>
 
@@ -109,14 +108,14 @@
         <item>Open a collection to see its individual videos. Untick a video to hide it, tick it again to bring it back. Under “My Collection” (videos you added yourself), select a video twice to delete it for good.</item>
         <item>Select it, type or paste a YouTube video link, then press Done. Single video links work best. Playlist links and search words are experimental and may give nothing at times. Added items appear in “My Collection” under Browse &amp; Tidy. If something won’t play, check the “Notes · Last Gathering” line to see why.</item>
         <item>Select to cycle through 480p, 720p and 1080p, at 30 or 60 frames a second. 1080p at 60fps looks best but needs a stronger box. If the picture stutters or the video takes long to start, step down a level.</item>
-        <item>Shuffled picks a random mix each time. In order plays the programme as written, from the top.</item>
-        <item>A gathering is the batch of videos Projectivy asks for, then cycles through. A smaller number loads faster. “All” loads everything; the first time it can take a minute or two and the list may grow a little afterwards while the rest finishes in the background.</item>
+        <item>Shuffled picks a random mix each time, and videos you have not seen yet come first, so nothing repeats until every video has had its turn. In order plays the programme as written, from the top.</item>
+        <item>A gathering is the batch of videos Projectivy asks for, then cycles through. Choose 6, 10, 20, 30 or 50; a smaller number loads faster. Projectivy holds only one batch at a time (the number under “Show wallpapers”), but a fresh batch is prepared about every half hour, so over time every video gets its turn.</item>
         <item>Downloads the newest list of videos from the author, so dead or new videos are updated without a new app. Your own collection is always kept.</item>
         <item>Switches the falling snow, the slideshow and the golden glow on this settings screen on or off. It only affects these menus, not your wallpaper. Turn it off if the menus feel slow.</item>
         <item>Wait a minute: the first gathering can take a while. Check that your TV box is online. Open “Notes · Last Gathering” and select it to refresh the note; it says how many videos were found and the first error. Leaving the settings tells Projectivy to gather again after you change something.</item>
-        <item>YouTube sometimes removes videos or changes how they are served. Failed videos are skipped and tried again after about 15 minutes. Hide a dead video under Browse &amp; Tidy, or use Fetch the Latest Programme to get a fresh list.</item>
+        <item>YouTube sometimes removes videos or changes how they are served. Failed videos are skipped and tried again after about 10 minutes. Hide a dead video under Browse &amp; Tidy, or use Fetch the Latest Programme to get a fresh list.</item>
         <item>It is free and shows no ads of its own. Videos come straight from YouTube and belong to their creators.</item>
-            <item>Lists videos that could not be played lately and why. Select one to hide it. A video that keeps failing is rested for a day, and a hidden video can be shown again under Browse &amp; Tidy.</item>
-        <item>Yes. Every few hours, while your box is online, Projectnativity quietly prepares a fresh batch in the background, so a full list is ready the next time Projectivy asks. Some boxes with strong power saving may delay this.</item>
+            <item>Lists videos that could not be played lately and why. Select one to hide it. A video that keeps failing (five times) is rested for a day, and a hidden video can be shown again under Browse &amp; Tidy.</item>
+        <item>Yes. When Projectivy asks and the current batch is about half an hour old, a fresh one is prepared quietly in the background, and every few hours it does so on its own while your box is online. Some boxes with strong power saving may delay this.</item>
     </string-array>
 </resources>

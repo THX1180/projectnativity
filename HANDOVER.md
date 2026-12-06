@@ -73,3 +73,11 @@ Problem: switching Stave Six to "All" left Projectivy showing the old count (20)
 
 ## Update v1.0.26 (UNTESTED; cause of the "All still shows 20" problem NOT confirmed)
 User still had to cycle settings (All -> 20/30 -> All) for Projectivy to show the full list, no errors in the last-gathering note. Changes: (1) `settleIfNeeded()` at every service start: if the saved batch for the current settings is missing or incomplete, gather quietly (automatic version of the manual cycle); (2) background refresh lock is now time-based (`tryStartRefresh`, stale after 8 min) instead of an AtomicBoolean that could stay stuck; (3) up to 6 rounds, Projectivy is told after EVERY round that produced more videos than it was given; (4) the "last gathering" note now ends with "Background: N round(s), Projectivy told X time(s), last told size S (HH:mm)". Hypotheses still open: the process is frozen/killed when only the background thread is running (no foreground service), or Projectivy ignores the PREFS_CHANGED broadcast sent from the service. If it still fails, ask the user for that note text.
+
+## Update v1.0.27 (UNTESTED)
+- Removed the "All the videos" mode (slow, flaky; user's own decision after photos showed Projectivy only filling after several settings round-trips). Stave Six now cycles 6/10/20/30/50; a stored legacy 0 reads as 30. The old `<= 0` branches in the service are harmless leftovers.
+- Failed videos are retried after 10 minutes (was 1 hour); the one-day rest now needs 5 failures (was 3). Reason: the "last gathering" note showed 6 of 66 entries "skipped, failed recently" after the first run (probably transient failures) and the batch kept missing them.
+- Facts confirmed for the user: batched mode only gives Projectivy N videos at once ("Show wallpapers N"); coverage of the whole collection comes from rotation (new batch every ~30 min, `ShuffleMemory` gives unseen videos first).
+
+## Update v1.0.28
+- FAQ texts brought in line with v1.0.27 (no "All" mode, 6/10/20/30/50, rotation and no-repeat shuffle, failed videos retried after 10 minutes, one-day rest after 5 failures, refresh wording). RULE: whenever behaviour changes, update `faq_questions/faq_answers` in strings.xml too.
