@@ -17,7 +17,6 @@ import java.util.concurrent.Callable
 import java.util.concurrent.ExecutorCompletionService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 class WallpaperProviderService : Service() {
 
@@ -28,7 +27,21 @@ class WallpaperProviderService : Service() {
         PnRefreshJob.ensureScheduled(this)
         // First ever start: gather quietly right now, then tell Projectivy (the same thing that happens
         // after ticking and unticking a collection), so nobody has to do that by hand
-        if (!PreferencesManager.initialSyncDone) refreshInBackground()
+        if (!PreferencesManager.initialSyncDone) refreshInBackground() else settleIfNeeded()
+    }
+
+    /** At every start: if the batch for the current settings is missing or unfinished, finish it quietly now. */
+    private fun settleIfNeeded() {
+        Thread {
+            try {
+                val items = CatalogRepository.enabledItems(applicationContext, allowNetwork = false)
+                if (items.isEmpty()) return@Thread
+                val saved = BatchMemory.load(applicationContext, signature(items))
+                if (saved == null || !saved.complete) refreshInBackground()
+            } catch (e: Exception) {
+                Log.w(TAG, "Settle check failed", e)
+            }
+        }.apply { isDaemon = true; start() }
     }
 
     override fun onBind(intent: Intent): IBinder {
@@ -53,7 +66,16 @@ class WallpaperProviderService : Service() {
         }
     }
 
-    private val refreshing = AtomicBoolean(false)
+    private val refreshLock = Any()
+    @Volatile private var refreshingSince = 0L   // 0 = no background gathering running
+
+    /** Only one background gathering at a time; a lock older than 8 minutes is treated as dead. */
+    private fun tryStartRefresh(): Boolean = synchronized(refreshLock) {
+        val now = System.currentTimeMillis()
+        if (refreshingSince != 0L && now - refreshingSince < 8 * 60_000L) return false
+        refreshingSince = now
+        true
+    }
     @Volatile private var servedSize = 0          // how many videos Projectivy was last given
     @Volatile private var lastIncomplete = false  // the last gathering ran out of time before every entry was tried
 
@@ -160,26 +182,31 @@ class WallpaperProviderService : Service() {
     }
 
     private fun refreshInBackground() {
-        if (!refreshing.compareAndSet(false, true)) return
+        if (!tryStartRefresh()) return
         Thread {
             try {
-                // "All" can need several rounds: what is done is remembered, so each round reaches further
+                // "All" can need several rounds: what is done is remembered, so each round reaches further.
+                // After every round that produced more than Projectivy has, tell it to ask again
+                // (this is what ticking and unticking a collection used to do by hand).
                 var round = 0
-                var result: List<Wallpaper>
+                var told = 0
                 do {
-                    result = gatherVideos()
+                    val result = gatherVideos()
                     round++
-                } while (lastIncomplete && round < 4)
-                // Tell Projectivy when the new batch is bigger than what it was given, so its list fills up by itself
-                val toldAlready = finishInitialSync(result.size)
-                if (result.size > servedSize) {
-                    servedSize = result.size
-                    if (!toldAlready) tellProjectivy()
-                }
+                    val first = finishInitialSync(result.size)
+                    if (result.size > servedSize) {
+                        servedSize = result.size
+                        if (!first) tellProjectivy()
+                        told++
+                    }
+                } while (lastIncomplete && round < 6)
+                val clock = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+                PreferencesManager.lastReport = PreferencesManager.lastReport +
+                    " | Background: $round round(s), Projectivy told $told time(s), last told size $servedSize ($clock)"
             } catch (e: Exception) {
                 Log.w(TAG, "Background refresh failed", e)
             } finally {
-                refreshing.set(false)
+                synchronized(refreshLock) { refreshingSince = 0L }
             }
         }.apply { isDaemon = true; start() }
     }
