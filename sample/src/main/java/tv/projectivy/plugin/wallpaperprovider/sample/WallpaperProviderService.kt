@@ -103,7 +103,7 @@ class WallpaperProviderService : Service() {
                     if (!saved.complete || System.currentTimeMillis() - saved.time > BatchMemory.REFRESH_MS ||
                         saved.wallpapers.size < minGood(items.size, PreferencesManager.itemsPerGathering)) refreshInBackground()
                     servedSize = saved.wallpapers.size
-                    return saved.wallpapers
+                    return if (PreferencesManager.shuffle) freshOrder(saved.wallpapers) else saved.wallpapers
                 }
                 // Answer at once from remembered links when they fill a fixed amount, or (for "All") when there are any;
                 // the quiet refresh then completes the batch and tells Projectivy when it is bigger
@@ -181,6 +181,23 @@ class WallpaperProviderService : Service() {
         } catch (e: Exception) {
             Log.w(TAG, "Could not tell Projectivy", e)
         }
+    }
+
+    @Volatile private var lastFirstUri: String? = null
+
+    /**
+     * Every time Projectivy asks, the same remembered batch comes back in a new random order, and never starting
+     * with the video it started with last time. (A fixed order would replay the same first videos again and again.)
+     */
+    private fun freshOrder(list: List<Wallpaper>): List<Wallpaper> {
+        if (list.size < 2) return list
+        val out = list.shuffled().toMutableList()
+        if (out[0].uri == lastFirstUri) {
+            val swapWith = 1 + java.util.Random().nextInt(out.size - 1)
+            val tmp = out[0]; out[0] = out[swapWith]; out[swapWith] = tmp
+        }
+        lastFirstUri = out[0].uri
+        return out
     }
 
     fun refreshInBackground() {

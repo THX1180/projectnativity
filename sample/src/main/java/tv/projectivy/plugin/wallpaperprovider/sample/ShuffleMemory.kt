@@ -5,9 +5,8 @@ import android.util.Log
 import java.io.File
 
 /**
- * Remembers which programme entries were already shown in the current round.
- * Shuffle then puts entries that have NOT been shown yet first (in random order),
- * so every video gets its turn before any video repeats.
+ * Remembers when each programme entry was last put into a batch, so shuffle can bring back the
+ * ones shown longest ago first and every video gets its turn before any video repeats.
  */
 object ShuffleMemory {
     private const val TAG = "PnShuffleMemory"
@@ -16,42 +15,50 @@ object ShuffleMemory {
 
     private fun file(context: Context) = File(context.applicationContext.filesDir, FILE)
 
-    private fun readSeen(context: Context): MutableSet<String> = synchronized(lock) {
+    /** Entry key to a running number: higher means shown more recently. */
+    private fun readSeen(context: Context): MutableMap<String, Long> = synchronized(lock) {
+        val map = mutableMapOf<String, Long>()
         try {
             val f = file(context)
-            if (f.exists()) f.readLines().filter { it.isNotBlank() }.toMutableSet() else mutableSetOf()
+            if (f.exists()) {
+                for (line in f.readLines()) {
+                    if (line.isBlank()) continue
+                    val parts = line.split('\t')
+                    map[parts[0]] = parts.getOrNull(1)?.toLongOrNull() ?: 0L   // old files had no number
+                }
+            }
         } catch (e: Exception) {
             Log.w(TAG, "Could not read", e)
-            mutableSetOf()
         }
+        map
     }
 
-    private fun writeSeen(context: Context, seen: Set<String>) = synchronized(lock) {
+    private fun writeSeen(context: Context, seen: Map<String, Long>) = synchronized(lock) {
         try {
-            file(context).writeText(seen.joinToString("\n"))
+            file(context).writeText(seen.entries.joinToString("\n") { it.key + "\t" + it.value })
         } catch (e: Exception) {
             Log.w(TAG, "Could not save", e)
         }
     }
 
-    /** Not-yet-shown entries first (random order), then the already-shown ones (random order). */
+    /**
+     * Never-shown entries first (random order), then the others from the longest ago to the most recent
+     * (entries shown in the same batch are mixed randomly). Every video gets its turn, and one that
+     * was shown a moment ago is the last to come back.
+     */
     fun order(context: Context, items: List<CatalogItem>): List<CatalogItem> {
         val seen = readSeen(context)
         val (old, fresh) = items.partition { it.key() in seen }
-        return fresh.shuffled() + old.shuffled()
+        return fresh.shuffled() + old.shuffled().sortedBy { seen[it.key()] ?: 0L }
     }
 
-    /** Call with the entries that actually went into a batch. Starts a new round once all were shown. */
+    /** Call with the entries that actually went into a batch. */
     fun markShown(context: Context, all: List<CatalogItem>, shown: List<CatalogItem>) {
         if (shown.isEmpty()) return
         val allKeys = all.map { it.key() }.toSet()
-        val seen = readSeen(context).filter { it in allKeys }.toMutableSet()
-        seen.addAll(shown.map { it.key() })
-        // Everything has had its turn: new round, the ones just shown go last
-        if (seen.containsAll(allKeys)) {
-            seen.clear()
-            seen.addAll(shown.map { it.key() })
-        }
+        val seen = readSeen(context).filterKeys { it in allKeys }.toMutableMap()
+        val next = (seen.values.maxOrNull() ?: 0L) + 1L
+        for (item in shown) seen[item.key()] = next
         writeSeen(context, seen)
     }
 }

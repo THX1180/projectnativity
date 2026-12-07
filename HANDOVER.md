@@ -91,3 +91,6 @@ User went back to the last working build and it ALSO returned 0 videos, so the c
 
 ## Update v1.0.31 (UNTESTED) - gentler on YouTube
 User's box recovered on v1.0.29 (the "0 videos" episode was probably a temporary YouTube block of the connection). Built on top of 1.0.29 + the 1.0.30 bot-check pause: new batch only after 90 min (was 30), 2 resolver threads (was 3), random 250-700 ms pause before every real YouTube request, at most 3 background rounds (was 6). FAQ wording adjusted (hour and a half). Direct-link entries (mp4 in programme.txt) deliberately NOT done yet; offered as the next step (needs a licence-safe set of clips).
+
+## Update v1.0.32 (UNTESTED) - better shuffle
+`ShuffleMemory` now stores a running number per entry ("key<TAB>n", old files still read): batches take never-shown entries first, then those shown LONGEST AGO (ties inside one batch random), so no reset round is needed and a just-shown video is last to return. The remembered batch is now served in a fresh random order on every Projectivy request (`freshOrder`), never starting with the same video as last time (a fixed saved order replayed the same first videos). FAQ updated. In-order mode unchanged.
