@@ -15,7 +15,6 @@ class PnFrameView(context: Context) : View(context) {
     init {
         isFocusable = false
         isClickable = false
-        setLayerType(LAYER_TYPE_HARDWARE, null)   // drawn once, then reused
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -43,7 +42,6 @@ object PnCorner {
             adjustViewBounds = true
             isFocusable = false
             isClickable = false
-            setLayerType(View.LAYER_TYPE_HARDWARE, null)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
     }

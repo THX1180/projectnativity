@@ -103,3 +103,8 @@ User's box recovered on v1.0.29 (the "0 videos" episode was probably a temporary
 - Browse video lists (`ItemsFragment.marqueeTitles`): titles 22sp, no shrinking, MARQUEE scroll (right to left) when selected (`onAnimateItemFocused`).
 - Smoother scrolling on weak boxes: snow/slideshow slow to ~6 fps while the list scrolls (`PnAtmosphereView.scrollingUntil`), normal rate 25 fps, no item animator, frame and corner as hardware layers.
 - FAQ: new Q/A about black/frozen screen after waking the box (user findings: once a black screen and once a frozen video after waking a Xiaomi TV Box S 3rd gen; cause unknown, maybe expired links or player not restarting).
+
+## Update v1.0.34 (UNTESTED)
+- Snow/slideshow animation put back exactly as before v1.0.33 (33 ms tick, no slow-down while scrolling, no scroll listener, no hardware layers on frame/corner); user found v1.0.33's version stuttery/jittery. Only `itemAnimator = null` on the list was kept. DO NOT touch PnAtmosphere pacing again without testing on the TV box.
+- Left panel redone to match the TABLET look the user wants on the TV: wreath at the left, title + version + quote in one column to its right (`pn_guidance.xml` is horizontal now, no divider). All sizes come from `scaleToScreen` in `PnGuidanceStylist` (reference 2000 px wide: wreath 205, title 54, quote 29, column 40 px right of the wreath and 44 px down), scaled by min(width/2000, height/1125). The v1.0.33 vertical stack was NOT what the user meant. Description is "vX\n\nquote" again (blank line between version and quote, as on the tablet).
+- Welcome screen no longer shows the "Settings" breadcrumb (`WelcomeFragment`). Browse, Problem Videos and FAQ pages still show it.

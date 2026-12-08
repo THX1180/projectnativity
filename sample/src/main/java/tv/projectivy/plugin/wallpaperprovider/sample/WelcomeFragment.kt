@@ -12,7 +12,7 @@ class WelcomeFragment : PnStepFragment() {
         return Guidance(
             getString(R.string.welcome_title),
             getString(R.string.welcome_guidance),
-            getString(R.string.settings),
+            "",   // no breadcrumb word on the welcome page
             AppCompatResources.getDrawable(requireActivity(), R.drawable.pn_wreath)
         )
     }

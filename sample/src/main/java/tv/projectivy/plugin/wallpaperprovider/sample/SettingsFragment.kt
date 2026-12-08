@@ -16,7 +16,7 @@ class SettingsFragment : PnStepFragment() {
     override fun onCreateGuidance(savedInstanceState: Bundle?): Guidance {
         return Guidance(
             getString(R.string.plugin_name),
-            "v${BuildConfig.VERSION_NAME}\n${getString(R.string.plugin_description)}",
+            "v${BuildConfig.VERSION_NAME}\n\n${getString(R.string.plugin_description)}",
             "",   // no breadcrumb word on the front page
             AppCompatResources.getDrawable(requireActivity(), R.drawable.pn_wreath)
         )

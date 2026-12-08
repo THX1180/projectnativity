@@ -149,6 +149,7 @@ class PnGuidanceStylist(private val withTips: Boolean = false) : GuidanceStylist
         val view = super.onCreateView(inflater, container, guidance)
         val ctx = inflater.context
         tipView = view.findViewById(R.id.pn_tip)
+        scaleToScreen(view, ctx)
         tipView?.let { tip ->
             if (!withTips) {
                 tip.visibility = View.GONE
@@ -181,6 +182,31 @@ class PnGuidanceStylist(private val withTips: Boolean = false) : GuidanceStylist
         }
         keepBelowCorner(view)
         return view
+    }
+
+    /**
+     * Sizes follow the width of the screen (the design was drawn on a 2000 px wide tablet), so the wreath,
+     * title, version and quote keep the same proportions and alignment on a TV as on the tablet.
+     */
+    private fun scaleToScreen(root: View, ctx: Context) {
+        val dm = ctx.resources.displayMetrics
+        val u = minOf(dm.widthPixels / 2000f, dm.heightPixels / 1125f)
+        fun px(v: Float) = (v * u).toInt()
+        root.setPaddingRelative(px(85f), 0, px(30f), px(20f))
+        iconView?.let { icon ->
+            (icon.layoutParams as? ViewGroup.LayoutParams)?.let { lp -> lp.width = px(205f); lp.height = px(205f); icon.layoutParams = lp }
+        }
+        root.findViewById<View>(R.id.pn_text_column)?.let { col ->
+            (col.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp -> lp.marginStart = px(40f); lp.topMargin = px(44f); col.layoutParams = lp }
+        }
+        titleView?.setTextSize(TypedValue.COMPLEX_UNIT_PX, 54f * u)
+        breadcrumbView?.setTextSize(TypedValue.COMPLEX_UNIT_PX, 24f * u)
+        descriptionView?.let { it.setTextSize(TypedValue.COMPLEX_UNIT_PX, 29f * u); it.setLineSpacing(10f * u, 1f) }
+        tipView?.let { tip ->
+            tip.setTextSize(TypedValue.COMPLEX_UNIT_PX, 26f * u)
+            tip.setLineSpacing(8f * u, 1f)
+            (tip.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp -> lp.topMargin = px(36f); tip.layoutParams = lp }
+        }
     }
 
     /**
@@ -225,18 +251,7 @@ class PnActionsStylist(private val marquee: Boolean = false) : GuidedActionsStyl
             val pad = (screenH * 0.06f).toInt()
             grid.setPadding(grid.paddingLeft, pad, grid.paddingRight, pad)
             grid.clipToPadding = true
-            // Lighter scrolling: no change animations, and the snow takes a breath while the list moves
             grid.itemAnimator = null
-            grid.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                    PnAtmosphereView.scrollingUntil = android.os.SystemClock.uptimeMillis() + 450L
-                }
-                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                    if (newState != RecyclerView.SCROLL_STATE_IDLE) {
-                        PnAtmosphereView.scrollingUntil = android.os.SystemClock.uptimeMillis() + 450L
-                    }
-                }
-            })
         }
         return view
     }
