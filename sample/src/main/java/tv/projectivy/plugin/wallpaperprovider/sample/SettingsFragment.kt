@@ -11,10 +11,12 @@ import androidx.leanback.widget.GuidedAction
 /** The front page of the settings. */
 class SettingsFragment : PnStepFragment() {
 
+    override val showTips: Boolean = true
+
     override fun onCreateGuidance(savedInstanceState: Bundle?): Guidance {
         return Guidance(
             getString(R.string.plugin_name),
-            "v${BuildConfig.VERSION_NAME}\n\n${getString(R.string.plugin_description)}",
+            "v${BuildConfig.VERSION_NAME}\n${getString(R.string.plugin_description)}",
             "",   // no breadcrumb word on the front page
             AppCompatResources.getDrawable(requireActivity(), R.drawable.pn_wreath)
         )
@@ -89,9 +91,14 @@ class SettingsFragment : PnStepFragment() {
         )
     }
 
-    private fun qualityText(): String = getString(R.string.stave_quality_desc, "${PreferencesManager.maxHeight}p · ${PreferencesManager.maxFps}fps")
-    private fun countText(): String =
-        getString(R.string.stave_count_desc, PreferencesManager.itemsPerGathering.toString())
+    private fun qualityText(): CharSequence {
+        val value = "${PreferencesManager.maxHeight}p · ${PreferencesManager.maxFps}fps"
+        return PnLook.emphasise(getString(R.string.stave_quality_desc, value), value)
+    }
+    private fun countText(): CharSequence {
+        val value = PreferencesManager.itemsPerGathering.toString()
+        return PnLook.emphasise(getString(R.string.stave_count_desc, value), value)
+    }
 
     private fun atmosphereText(): String =
         getString(if (PreferencesManager.atmosphere > 0) R.string.atmosphere_on else R.string.atmosphere_off)

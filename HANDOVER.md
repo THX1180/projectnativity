@@ -94,3 +94,12 @@ User's box recovered on v1.0.29 (the "0 videos" episode was probably a temporary
 
 ## Update v1.0.32 (UNTESTED) - better shuffle
 `ShuffleMemory` now stores a running number per entry ("key<TAB>n", old files still read): batches take never-shown entries first, then those shown LONGEST AGO (ties inside one batch random), so no reset round is needed and a just-shown video is last to return. The remembered batch is now served in a fresh random order on every Projectivy request (`freshOrder`), never starting with the same video as last time (a fixed saved order replayed the same first videos). FAQ updated. In-order mode unchanged.
+
+## Update v1.0.33 (UNTESTED) - polish round from the user's TV/tablet photos
+- programme.txt replaced with the user's `programme_1.txt` (105 links, all unique; root + res/raw/default_programme.txt).
+- Setting values highlighted in gold/bold (`PnLook.emphasise`): quality ("720p · 60fps") and batch size ("20").
+- New custom guidance layout `res/layout/pn_guidance.xml` (wreath, title, divider, version+quote as one left-aligned column; matches the approved mockup; ids guidance_title/description/breadcrumb/icon/container kept for leanback). Risk: never rendered by me; if the settings crash on open, this layout is the first suspect.
+- Front page: fading practical tips (`PnTipRotator`, string-array `pn_tips`, 8 s each) under the quote; the old "Choose a collection..." sentence is now tip 1.
+- Browse video lists (`ItemsFragment.marqueeTitles`): titles 22sp, no shrinking, MARQUEE scroll (right to left) when selected (`onAnimateItemFocused`).
+- Smoother scrolling on weak boxes: snow/slideshow slow to ~6 fps while the list scrolls (`PnAtmosphereView.scrollingUntil`), normal rate 25 fps, no item animator, frame and corner as hardware layers.
+- FAQ: new Q/A about black/frozen screen after waking the box (user findings: once a black screen and once a frozen video after waking a Xiaomi TV Box S 3rd gen; cause unknown, maybe expired links or player not restarting).

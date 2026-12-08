@@ -101,7 +101,8 @@ class PnAtmosphereView(context: Context) : View(context) {
         drawSnow(canvas, now, dt)
 
         removeCallbacks(tick)
-        postDelayed(tick, 33)
+        // calmer while the list scrolls, so the scrolling itself stays smooth on weaker boxes
+        postDelayed(tick, if (now < scrollingUntil) 160L else 40L)
     }
 
     private fun drawSlides(canvas: Canvas, now: Long) {
@@ -152,6 +153,8 @@ class PnAtmosphereView(context: Context) : View(context) {
     }
 
     companion object {
+        /** The settings list sets this while it scrolls; the snow and slideshow slow down until then. */
+        @Volatile var scrollingUntil = 0L
         private const val SLIDE_MS = 9000L
         private const val FADE_MS = 1800L
         private const val KEN_BURNS = 0.09f

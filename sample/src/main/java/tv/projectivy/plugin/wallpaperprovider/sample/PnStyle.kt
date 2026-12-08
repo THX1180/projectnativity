@@ -5,7 +5,16 @@ import android.graphics.Color
 import android.os.Build
 import android.graphics.Typeface
 import android.text.TextPaint
+import android.os.Handler
+import android.os.Looper
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.util.TypedValue
+import androidx.recyclerview.widget.RecyclerView
 import android.widget.TextView
 import android.view.LayoutInflater
 import android.view.View
@@ -37,6 +46,18 @@ object PnLook {
         } catch (e: Exception) {
             fallback
         }
+    }
+
+    /** Makes one part of a text (a setting's value, such as "720p · 60fps" or "20") stand out in gold. */
+    fun emphasise(full: String, part: String): CharSequence {
+        val start = full.indexOf(part)
+        if (part.isEmpty() || start < 0) return full
+        val end = start + part.length
+        val spannable = SpannableString(full)
+        spannable.setSpan(ForegroundColorSpan(GOLD), start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        spannable.setSpan(StyleSpan(Typeface.BOLD), start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        spannable.setSpan(RelativeSizeSpan(1.15f), start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return spannable
     }
 
     @Volatile private var cache: Triple<Typeface, Typeface, Typeface>? = null
@@ -84,10 +105,64 @@ object PnFit {
     }
 }
 
-class PnGuidanceStylist : GuidanceStylist() {
+/** Practical tips that fade in and out in one place, one after the other. */
+class PnTipRotator(private val view: TextView, private val tips: List<String>) {
+    private val handler = Handler(Looper.getMainLooper())
+    private var index = 0
+    private var running = false
+
+    private val next = object : Runnable {
+        override fun run() {
+            if (!running) return
+            view.animate().alpha(0f).setDuration(500).withEndAction {
+                if (!running) return@withEndAction
+                view.text = tips[index % tips.size]
+                index++
+                view.animate().alpha(1f).setDuration(500).start()
+            }.start()
+            handler.postDelayed(this, 8000L)
+        }
+    }
+
+    fun start() {
+        if (running || tips.isEmpty()) return
+        running = true
+        view.text = tips[0]
+        view.alpha = 1f
+        index = 1
+        handler.postDelayed(next, 8000L)
+    }
+
+    fun stop() {
+        running = false
+        handler.removeCallbacks(next)
+        view.animate().cancel()
+    }
+}
+
+class PnGuidanceStylist(private val withTips: Boolean = false) : GuidanceStylist() {
+    private var tipView: TextView? = null
+
+    override fun onProvideLayoutId(): Int = R.layout.pn_guidance
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, guidance: Guidance): View {
         val view = super.onCreateView(inflater, container, guidance)
         val ctx = inflater.context
+        tipView = view.findViewById(R.id.pn_tip)
+        tipView?.let { tip ->
+            if (!withTips) {
+                tip.visibility = View.GONE
+            } else {
+                tip.setTextColor(PnLook.GOLD)
+                tip.typeface = PnLook.bodyItalic(ctx)
+                val rotator = PnTipRotator(tip, ctx.resources.getStringArray(R.array.pn_tips).toList())
+                tip.text = ctx.resources.getStringArray(R.array.pn_tips).firstOrNull() ?: ""
+                view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(v: View) = rotator.start()
+                    override fun onViewDetachedFromWindow(v: View) = rotator.stop()
+                })
+            }
+        }
         titleView?.let {
             it.setTextColor(PnLook.GOLD)
             it.typeface = PnLook.title(ctx)
@@ -96,7 +171,6 @@ class PnGuidanceStylist : GuidanceStylist() {
         descriptionView?.let {
             it.setTextColor(PnLook.PARCHMENT)
             it.typeface = PnLook.bodyItalic(ctx)
-            it.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
             // never cut the text short with "..."
             it.maxLines = 12
             it.ellipsize = null
@@ -119,7 +193,7 @@ class PnGuidanceStylist : GuidanceStylist() {
                 val ctx = v.context
                 val screenH = ctx.resources.displayMetrics.heightPixels
                 // Where the real content (breadcrumb, wreath, title, text) starts and ends, ignoring empty space
-                val parts = listOfNotNull(breadcrumbView, iconView, titleView, descriptionView).filter { it.visibility == View.VISIBLE && it.height > 0 }
+                val parts = listOfNotNull(breadcrumbView, iconView, titleView, descriptionView, tipView).filter { it.visibility == View.VISIBLE && it.height > 0 }
                 if (parts.isEmpty()) return
                 val pos = IntArray(2)
                 var top = Int.MAX_VALUE
@@ -142,7 +216,7 @@ class PnGuidanceStylist : GuidanceStylist() {
     }
 }
 
-class PnActionsStylist : GuidedActionsStylist() {
+class PnActionsStylist(private val marquee: Boolean = false) : GuidedActionsStylist() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup): View {
         val view = super.onCreateView(inflater, container)
         // Keep the rows inside the golden frame: they are cut off at its inner edge while scrolling
@@ -151,8 +225,36 @@ class PnActionsStylist : GuidedActionsStylist() {
             val pad = (screenH * 0.06f).toInt()
             grid.setPadding(grid.paddingLeft, pad, grid.paddingRight, pad)
             grid.clipToPadding = true
+            // Lighter scrolling: no change animations, and the snow takes a breath while the list moves
+            grid.itemAnimator = null
+            grid.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    PnAtmosphereView.scrollingUntil = android.os.SystemClock.uptimeMillis() + 450L
+                }
+                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                    if (newState != RecyclerView.SCROLL_STATE_IDLE) {
+                        PnAtmosphereView.scrollingUntil = android.os.SystemClock.uptimeMillis() + 450L
+                    }
+                }
+            })
         }
         return view
+    }
+
+    /** On the long video lists the selected title scrolls from right to left so the whole title can be read. */
+    override fun onAnimateItemFocused(vh: GuidedActionsStylist.ViewHolder, focused: Boolean) {
+        super.onAnimateItemFocused(vh, focused)
+        if (!marquee) return
+        vh.titleView?.let { t ->
+            if (focused) {
+                t.ellipsize = TextUtils.TruncateAt.MARQUEE
+                t.marqueeRepeatLimit = -1
+                t.isSelected = true
+            } else {
+                t.isSelected = false
+                t.ellipsize = TextUtils.TruncateAt.END
+            }
+        }
     }
 
     override fun onBindViewHolder(vh: GuidedActionsStylist.ViewHolder, action: GuidedAction) {
@@ -160,7 +262,13 @@ class PnActionsStylist : GuidedActionsStylist() {
         vh.titleView?.let {
             it.setTextColor(PnLook.GOLD)
             it.typeface = PnLook.title(vh.itemView.context)
-            PnFit.install(it)   // long titles shrink a little instead of being cut off
+            if (marquee) {
+                it.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)   // long video titles: clear size, scrolling when selected
+                it.setSingleLine(true)
+                it.ellipsize = TextUtils.TruncateAt.END
+            } else {
+                PnFit.install(it)   // long titles shrink a little instead of being cut off
+            }
         }
         vh.descriptionView?.let {
             it.setTextColor(PnLook.PARCHMENT)
@@ -176,8 +284,13 @@ class PnActionsStylist : GuidedActionsStylist() {
 
 /** Base for every screen of the settings: same Christmas styling everywhere. */
 open class PnStepFragment : GuidedStepSupportFragment() {
-    override fun onCreateGuidanceStylist(): GuidanceStylist = PnGuidanceStylist()
-    override fun onCreateActionsStylist(): GuidedActionsStylist = PnActionsStylist()
+    /** Front page only: practical tips that fade in and out under the quote. */
+    open val showTips: Boolean = false
+    /** Long video lists: bigger titles that scroll sideways when selected. */
+    open val marqueeTitles: Boolean = false
+
+    override fun onCreateGuidanceStylist(): GuidanceStylist = PnGuidanceStylist(showTips)
+    override fun onCreateActionsStylist(): GuidedActionsStylist = PnActionsStylist(marqueeTitles)
 
     // Instant cuts between pages: the sliding transition made two pages ghost over each other
     override fun onProvideFragmentTransitions() {}
