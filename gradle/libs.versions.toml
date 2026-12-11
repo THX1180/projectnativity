@@ -4,8 +4,8 @@ appId = "tv.projectivy.plugin.wallpaperprovider.sample"
 compileSdk = "37"
 minSdk = "23"
 targetSdk = "37"
-versionCode = "38"
-versionName = "1.0.37"
+versionCode = "40"
+versionName = "1.0.39"
 
 # Kotlin
 kotlin = "2.3.21"  # https://github.com/JetBrains/kotlin/releases

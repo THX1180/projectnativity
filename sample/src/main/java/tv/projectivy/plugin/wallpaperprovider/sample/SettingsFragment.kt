@@ -135,7 +135,7 @@ class SettingsFragment : PnStepFragment() {
                 updateDescription(ID_QUALITY, qualityText())
             }
             ID_COUNT -> {
-                val options = listOf(6, 10, 20, 30, 50)
+                val options = listOf(6, 10, 20, 30)
                 val next = options[(options.indexOf(PreferencesManager.itemsPerGathering) + 1) % options.size]
                 PreferencesManager.itemsPerGathering = next
                 updateDescription(ID_COUNT, countText())

@@ -100,17 +100,121 @@ object PnFit {
 class PnGuidanceStylist : GuidanceStylist() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, guidance: Guidance): View {
         val view = super.onCreateView(inflater, container, guidance)
-        val ctx = inflater.context
+        return try {
+            buildPanel(inflater.context, view, guidance)
+        } catch (e: Throwable) {
+            // If the new left panel cannot be made for any reason, fall back to the plain leanback one
+            android.util.Log.w("PnStyle", "Left panel failed, using the plain one", e)
+            (view.parent as? ViewGroup)?.removeView(view)
+            view.visibility = View.VISIBLE
+            styleOriginal(inflater.context, view)
+            view
+        }
+    }
+
+    /**
+     * Our own left panel, built only from the texts and the picture the page asked for (nothing of leanback's
+     * inner layout is relied on): the wreath at the left, and beside it a column with the garland on top,
+     * then the title, then the text. Leanback's own panel stays in place but hidden.
+     */
+    private fun buildPanel(ctx: Context, original: View, guidance: Guidance): View {
+        val dm = ctx.resources.displayMetrics
+        val w = dm.widthPixels
+        val h = dm.heightPixels
+        val root = android.widget.FrameLayout(ctx)
+
+        val row = android.widget.LinearLayout(ctx).apply { orientation = android.widget.LinearLayout.HORIZONTAL }
+
+        guidance.iconDrawable?.let { icon ->
+            val size = (w * 0.125f).toInt()
+            row.addView(
+                android.widget.ImageView(ctx).apply {
+                    setImageDrawable(icon)
+                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                },
+                android.widget.LinearLayout.LayoutParams(size, size).apply { topMargin = (h * 0.05f).toInt() }
+            )
+        }
+
+        val column = android.widget.LinearLayout(ctx).apply { orientation = android.widget.LinearLayout.VERTICAL }
+        column.addView(
+            android.widget.ImageView(ctx).apply {
+                setImageResource(R.drawable.pn_garland)
+                adjustViewBounds = true
+                maxWidth = (w * 0.35f).toInt()
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            },
+            android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        )
+
+        val breadcrumb = guidance.breadcrumb?.toString().orEmpty()
+        if (breadcrumb.isNotBlank()) {
+            column.addView(TextView(ctx).apply {
+                text = breadcrumb
+                setTextColor(PnLook.HOLLY_RED)
+                typeface = PnLook.title(ctx)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                maxLines = 1
+            })
+        }
+
+        val title = TextView(ctx).apply {
+            text = guidance.title
+            setTextColor(PnLook.GOLD)
+            typeface = PnLook.title(ctx)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f)
+        }
+        column.addView(title, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        PnFit.install(title)   // "Projectnativity" must stay on one line
+
+        val description = guidance.description?.toString().orEmpty()
+        if (description.isNotBlank()) {
+            column.addView(
+                TextView(ctx).apply {
+                    text = description
+                    setTextColor(PnLook.PARCHMENT)
+                    typeface = PnLook.bodyItalic(ctx)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+                    setLineSpacing(0f, 1.15f)
+                    maxLines = 12
+                    ellipsize = null   // never cut the text short with "..."
+                },
+                android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = (h * 0.01f).toInt() }
+            )
+        }
+
+        row.addView(
+            column,
+            android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = (w * 0.012f).toInt() }
+        )
+        root.addView(
+            row,
+            android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = (h * 0.255f).toInt()
+                leftMargin = (w * 0.06f).toInt()
+                rightMargin = (w * 0.02f).toInt()
+            }
+        )
+
+        // last, so that nothing above can leave it half-attached: leanback's own panel, hidden
+        original.visibility = View.GONE
+        root.addView(original, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        return root
+    }
+
+    private fun styleOriginal(ctx: Context, view: View) {
         titleView?.let {
             it.setTextColor(PnLook.GOLD)
             it.typeface = PnLook.title(ctx)
-            PnFit.install(it)   // "Projectnativity" must stay on one line
+            PnFit.install(it)
         }
         descriptionView?.let {
             it.setTextColor(PnLook.PARCHMENT)
             it.typeface = PnLook.bodyItalic(ctx)
             it.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
-            // never cut the text short with "..."
             it.maxLines = 12
             it.ellipsize = null
         }
@@ -119,7 +223,6 @@ class PnGuidanceStylist : GuidanceStylist() {
             it.typeface = PnLook.title(ctx)
         }
         keepBelowCorner(view)
-        return view
     }
 
     /**
