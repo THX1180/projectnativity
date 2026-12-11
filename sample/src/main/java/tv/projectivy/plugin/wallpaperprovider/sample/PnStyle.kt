@@ -158,7 +158,8 @@ class PnGuidanceStylist : GuidanceStylist() {
 class PnActionsStylist(private val bigTitles: Boolean = false) : GuidedActionsStylist() {
     private companion object {
         const val BIG_TITLE_SP = 17f          // video list titles; raise or lower here
-        const val MARQUEE_DELAY_MS = 1800L    // wait before a selected title starts to scroll
+        const val SCROLL_DELAY_MS = 1800L     // wait before a selected title starts to scroll
+        const val SCROLL_DP_PER_SEC = 70f     // how fast it glides
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup): View {
@@ -174,32 +175,68 @@ class PnActionsStylist(private val bigTitles: Boolean = false) : GuidedActionsSt
         return view
     }
 
+    // Per row: the waiting start and the running scroll. Kept apart from the text view's own marquee on purpose.
     private val pending = java.util.WeakHashMap<View, Runnable>()
+    private val scrolls = java.util.WeakHashMap<View, android.animation.ValueAnimator>()
 
-    private fun restTitle(tv: TextView) {
-        tv.isSelected = false
-        tv.ellipsize = android.text.TextUtils.TruncateAt.END
+    private fun stopScroll(row: View, title: TextView) {
+        try {
+            pending.remove(row)?.let { title.removeCallbacks(it) }
+            val running = scrolls.remove(row)
+            running?.cancel()
+            if (running != null || title.scrollX != 0) title.scrollTo(0, 0)
+            if (running != null) title.setHorizontallyScrolling(false)
+            if (title.ellipsize != android.text.TextUtils.TruncateAt.END) title.ellipsize = android.text.TextUtils.TruncateAt.END
+        } catch (e: Exception) {
+            android.util.Log.w("PnStyle", "stopScroll", e)
+        }
+    }
+
+    private fun startScroll(row: View, title: TextView) {
+        try {
+            val text = title.text?.toString().orEmpty()
+            val avail = title.width - title.compoundPaddingLeft - title.compoundPaddingRight
+            if (text.isEmpty() || avail <= 0) return
+            val textWidth = title.paint.measureText(text)
+            val distance = textWidth - avail
+            if (distance <= 0f) return                    // it fits: nothing to scroll
+            title.ellipsize = null                        // show the whole line, the view clips it
+            title.setHorizontallyScrolling(true)
+            val density = title.resources.displayMetrics.density
+            val travelMs = (distance / (SCROLL_DP_PER_SEC * density) * 1000f).toLong().coerceAtLeast(800L)
+            // a short rest at each end, a steady right-to-left glide in between
+            val total = (travelMs / 0.7f).toLong()
+            val animator = android.animation.ValueAnimator.ofFloat(0f, distance).apply {
+                duration = total
+                repeatCount = android.animation.ValueAnimator.INFINITE
+                interpolator = android.animation.TimeInterpolator { t -> ((t - 0.15f) / 0.7f).coerceIn(0f, 1f) }
+                addUpdateListener { title.scrollTo((it.animatedValue as Float).toInt(), 0) }
+            }
+            scrolls[row] = animator
+            animator.start()
+        } catch (e: Exception) {
+            android.util.Log.w("PnStyle", "startScroll", e)
+        }
     }
 
     /**
-     * Video lists: once a row has been selected for a moment, its title scrolls from right to left
+     * Video lists: once a row has been selected for a moment, its title glides from right to left
      * so the whole title can be read; when the selection moves on it goes back to "...".
      */
     override fun onAnimateItemFocused(vh: GuidedActionsStylist.ViewHolder, focused: Boolean) {
         super.onAnimateItemFocused(vh, focused)
         if (!bigTitles) return
-        val title = vh.titleView ?: return
-        pending.remove(vh.itemView)?.let { title.removeCallbacks(it) }
-        if (focused) {
-            val start = Runnable {
-                title.ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
-                title.marqueeRepeatLimit = -1
-                title.isSelected = true
+        try {
+            val title = vh.titleView ?: return
+            val row = vh.itemView
+            stopScroll(row, title)
+            if (focused) {
+                val start = Runnable { startScroll(row, title) }
+                pending[row] = start
+                title.postDelayed(start, SCROLL_DELAY_MS)
             }
-            pending[vh.itemView] = start
-            title.postDelayed(start, MARQUEE_DELAY_MS)
-        } else {
-            restTitle(title)
+        } catch (e: Exception) {
+            android.util.Log.w("PnStyle", "focus", e)
         }
     }
 
@@ -211,9 +248,8 @@ class PnActionsStylist(private val bigTitles: Boolean = false) : GuidedActionsSt
             if (bigTitles) {
                 // Video lists: long titles get two lines at a comfortable size instead of shrinking
                 it.setTextSize(TypedValue.COMPLEX_UNIT_SP, BIG_TITLE_SP)
-                it.setSingleLine(true)
-                restTitle(it)   // a recycled row starts quiet: cut off with "..." until it is selected
-                pending.remove(vh.itemView)?.let { run -> it.removeCallbacks(run) }
+                it.maxLines = 1
+                stopScroll(vh.itemView, it)   // a recycled row starts quiet: cut off with "..." until it is selected
             } else {
                 PnFit.install(it)   // long titles shrink a little instead of being cut off
             }

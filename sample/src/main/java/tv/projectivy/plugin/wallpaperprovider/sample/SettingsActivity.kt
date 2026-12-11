@@ -17,6 +17,7 @@ class SettingsActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        PnCrashNote.install(this)
         PreferencesManager.init(this)
 
         if (!packageManager.isApplicationInstalled(PROJECTIVY_PACKAGE_ID)) {

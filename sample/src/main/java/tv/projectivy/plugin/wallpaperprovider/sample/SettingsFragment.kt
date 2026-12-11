@@ -101,8 +101,11 @@ class SettingsFragment : PnStepFragment() {
     private fun atmosphereText(): String =
         getString(if (PreferencesManager.atmosphere > 0) R.string.atmosphere_on else R.string.atmosphere_off)
 
-    private fun reportText(): String =
-        PreferencesManager.lastReport.ifBlank { getString(R.string.report_none) }
+    private fun reportText(): String {
+        val report = PreferencesManager.lastReport.ifBlank { getString(R.string.report_none) }
+        val crash = PnCrashNote.read(requireContext())
+        return if (crash != null) "$crash\n$report" else report
+    }
 
     private fun orderText(): String =
         getString(if (PreferencesManager.shuffle) R.string.order_shuffle else R.string.order_in_order)
@@ -150,6 +153,7 @@ class SettingsFragment : PnStepFragment() {
             ID_REPORT -> {
                 // Forget everything old (failures, pauses, remembered links and batch) and try again from scratch
                 val appContext = requireContext().applicationContext
+                PnCrashNote.clear(appContext)
                 toast(R.string.reset_retry)
                 Thread {
                     StreamResolver.resetAll()
