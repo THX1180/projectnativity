@@ -36,7 +36,7 @@
 
 
     <string name="stave_count">Stave Six · Videos per Gathering</string>
-    <string name="stave_count_desc">%1$s videos at a time (select to change)</string>
+    <string name="stave_count_desc">%1$s videos at a time (select to change; 20 or 30 fills fastest)</string>
 
     <string name="stave_refresh">Stave Seven · Fetch the Latest Programme</string>
     <string name="stave_refresh_desc">Download the newest list of videos from the author</string>
@@ -111,7 +111,7 @@
         <item>Select it, type or paste a YouTube video link, then press Done. Single video links work best. Playlist links and search words are experimental and may give nothing at times. Added items appear in “My Collection” under Browse &amp; Tidy. If something won’t play, check the “Notes · Last Gathering” line to see why.</item>
         <item>Select to cycle through 480p, 720p and 1080p, at 30 or 60 frames a second. 1080p at 60fps looks best but needs a stronger box. If the picture stutters or the video takes long to start, step down a level.</item>
         <item>Shuffled picks a random mix each time, and videos you have not seen yet come first, so nothing repeats until every video has had its turn; the ones shown longest ago come back first. Each time Projectivy asks, the batch also comes back in a fresh random order. In order plays the programme as written, from the top.</item>
-        <item>A gathering is the batch of videos Projectivy asks for, then cycles through. Choose 6, 10, 20, 30 or 50; a smaller number loads faster. Projectivy holds only one batch at a time (the number under “Show wallpapers”), but a fresh batch is prepared about every hour and a half, so over time every video gets its turn.</item>
+        <item>A gathering is the batch of videos Projectivy asks for, then cycles through. Choose 6, 10, 20, 30 or 50; a smaller number loads faster. After raising it to 50 the first fill can take several minutes whenever YouTube makes the app wait; 20 or 30 is the comfortable choice. Projectivy holds only one batch at a time (the number under “Show wallpapers”), but a fresh batch is prepared about every hour and a half, so over time every video gets its turn.</item>
         <item>Downloads the newest list of videos from the author, so dead or new videos are updated without a new app. Your own collection is always kept.</item>
         <item>Switches the falling snow, the slideshow and the golden glow on this settings screen on or off. It only affects these menus, not your wallpaper. Turn it off if the menus feel slow.</item>
         <item>Wait a minute: the first gathering can take a while. Check that your TV box is online. Open “Notes · Last Gathering”: it says how many videos were found and the first error. Selecting that line makes the app forget old results and try again from scratch. Leaving the settings tells Projectivy to gather again after you change something. If YouTube asks Projectnativity to wait, it tries again by itself when the wait is over (up to four times) and tells Projectivy when more videos have arrived.</item>

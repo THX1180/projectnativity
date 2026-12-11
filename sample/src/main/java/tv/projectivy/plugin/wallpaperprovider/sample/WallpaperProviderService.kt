@@ -126,7 +126,7 @@ class WallpaperProviderService : Service() {
         retryAttempts++
         val now = System.currentTimeMillis()
         val waitForYouTube = StreamResolver.pausedUntilMs() - now
-        val delay = maxOf(waitForYouTube + 30_000L, 3 * 60_000L) + java.util.Random().nextInt(20_000)
+        val delay = maxOf(waitForYouTube + 30_000L, 2 * 60_000L) + java.util.Random().nextInt(20_000)
         retryHandler.postDelayed(retryRun, delay)
     }
     @Volatile private var lastIncomplete = false  // the last gathering ran out of time before every entry was tried
@@ -160,7 +160,8 @@ class WallpaperProviderService : Service() {
                 // the quiet refresh then completes the batch and tells Projectivy when it is bigger
                 val target = PreferencesManager.itemsPerGathering
                 val quick = fromRememberedLinks(items)
-                val enough = if (target > 0) quick.size >= target else quick.isNotEmpty()
+                // Half a batch is already worth showing: the rest follows quietly and Projectivy is told when it is bigger
+                val enough = if (target > 0) quick.size >= minGood(items.size, target) else quick.isNotEmpty()
                 if (enough) {
                     servedSize = quick.size
                     refreshInBackground()
