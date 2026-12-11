@@ -58,6 +58,7 @@ object StreamResolver {
     @Volatile private var botStep = 0
 
     fun isPaused() = System.currentTimeMillis() < pausedUntil
+    fun pausedUntilMs() = pausedUntil
     fun skippedCount() = skipped.get()
     fun degradedCount() = degraded.get()
 

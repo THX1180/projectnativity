@@ -109,6 +109,26 @@ class WallpaperProviderService : Service() {
         true
     }
     @Volatile private var servedSize = 0          // how many videos Projectivy was last given
+    @Volatile private var lastShort = false       // the last gathering gave clearly fewer videos than asked for
+    private var retryAttempts = 0
+    private val retryHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val retryRun = Runnable { refreshInBackground() }
+
+    /**
+     * When a gathering falls short (typically because YouTube asked us to wait), try again by itself once the wait
+     * is over, and tell Projectivy when more videos arrive (refreshInBackground does that). Up to 4 tries, so nobody
+     * has to leave and re-enter Projectivy's configuration screen by hand.
+     */
+    private fun planRetryIfShort() {
+        retryHandler.removeCallbacks(retryRun)
+        if (!lastShort) { retryAttempts = 0; return }
+        if (retryAttempts >= 4) return
+        retryAttempts++
+        val now = System.currentTimeMillis()
+        val waitForYouTube = StreamResolver.pausedUntilMs() - now
+        val delay = maxOf(waitForYouTube + 30_000L, 3 * 60_000L) + java.util.Random().nextInt(20_000)
+        retryHandler.postDelayed(retryRun, delay)
+    }
     @Volatile private var lastIncomplete = false  // the last gathering ran out of time before every entry was tried
 
     /** A short fingerprint of everything that decides which videos go into a batch. */
@@ -159,6 +179,7 @@ class WallpaperProviderService : Service() {
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ tellProjectivy() }, 3000L)
         }
         finishInitialSync(result.size)
+        planRetryIfShort()
         if (lastIncomplete) refreshInBackground()   // carry on with the entries that were not reached
         return result
     }
@@ -250,6 +271,7 @@ class WallpaperProviderService : Service() {
                         told++
                     }
                 } while (lastIncomplete && round < 3)
+                planRetryIfShort()
                 val clock = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
                 PreferencesManager.lastReport = PreferencesManager.lastReport +
                     " | Background: $round round(s), Projectivy told $told time(s), last told size $servedSize ($clock)"
@@ -339,6 +361,7 @@ class WallpaperProviderService : Service() {
         val status = StreamResolver.statusText()
         if (status.isNotEmpty()) PreferencesManager.lastReport = PreferencesManager.lastReport + " | " + status
         // A thin or low-quality result must never replace a good remembered batch
+        lastShort = found.size < minOf(target, items.size) * 9 / 10
         val poor = found.size < minGood(items.size, target) || StreamResolver.degradedCount() * 2 > found.size
         if (poor) {
             lastIncomplete = false   // no quick repeat rounds: asking again soon would only annoy YouTube
@@ -376,6 +399,7 @@ class WallpaperProviderService : Service() {
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        retryHandler.removeCallbacks(retryRun)
         try { wakeReceiver?.let { unregisterReceiver(it) } } catch (e: Exception) { }
         wakeReceiver = null
         super.onDestroy()
