@@ -156,6 +156,11 @@ class PnGuidanceStylist : GuidanceStylist() {
 }
 
 class PnActionsStylist(private val bigTitles: Boolean = false) : GuidedActionsStylist() {
+    private companion object {
+        const val BIG_TITLE_SP = 17f          // video list titles; raise or lower here
+        const val MARQUEE_DELAY_MS = 1800L    // wait before a selected title starts to scroll
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup): View {
         val view = super.onCreateView(inflater, container)
         // Keep the rows inside the golden frame: they are cut off at its inner edge while scrolling
@@ -169,6 +174,35 @@ class PnActionsStylist(private val bigTitles: Boolean = false) : GuidedActionsSt
         return view
     }
 
+    private val pending = java.util.WeakHashMap<View, Runnable>()
+
+    private fun restTitle(tv: TextView) {
+        tv.isSelected = false
+        tv.ellipsize = android.text.TextUtils.TruncateAt.END
+    }
+
+    /**
+     * Video lists: once a row has been selected for a moment, its title scrolls from right to left
+     * so the whole title can be read; when the selection moves on it goes back to "...".
+     */
+    override fun onAnimateItemFocused(vh: GuidedActionsStylist.ViewHolder, focused: Boolean) {
+        super.onAnimateItemFocused(vh, focused)
+        if (!bigTitles) return
+        val title = vh.titleView ?: return
+        pending.remove(vh.itemView)?.let { title.removeCallbacks(it) }
+        if (focused) {
+            val start = Runnable {
+                title.ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
+                title.marqueeRepeatLimit = -1
+                title.isSelected = true
+            }
+            pending[vh.itemView] = start
+            title.postDelayed(start, MARQUEE_DELAY_MS)
+        } else {
+            restTitle(title)
+        }
+    }
+
     override fun onBindViewHolder(vh: GuidedActionsStylist.ViewHolder, action: GuidedAction) {
         super.onBindViewHolder(vh, action)
         vh.titleView?.let {
@@ -176,9 +210,10 @@ class PnActionsStylist(private val bigTitles: Boolean = false) : GuidedActionsSt
             it.typeface = PnLook.title(vh.itemView.context)
             if (bigTitles) {
                 // Video lists: long titles get two lines at a comfortable size instead of shrinking
-                it.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
-                it.maxLines = 2
-                it.ellipsize = android.text.TextUtils.TruncateAt.END
+                it.setTextSize(TypedValue.COMPLEX_UNIT_SP, BIG_TITLE_SP)
+                it.setSingleLine(true)
+                restTitle(it)   // a recycled row starts quiet: cut off with "..." until it is selected
+                pending.remove(vh.itemView)?.let { run -> it.removeCallbacks(run) }
             } else {
                 PnFit.install(it)   // long titles shrink a little instead of being cut off
             }
