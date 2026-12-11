@@ -1,6 +1,6 @@
 <resources>
     <string name="plugin_name">Projectnativity</string>
-    <string name="plugin_description">“I will honour Christmas in my heart, and try to keep it all the year.”</string>
+    <string name="plugin_description">“I will honour Christmas in my heart, and try to keep it all the year.”\n\nChoose a collection, can take up to one minute to load...</string>
     <string name="plugin_uuid">8ba1e6cc-a2a4-4c81-a038-1c8991871c0a</string>
 
     <string name="projectivy_not_installed">Warning, this plugin requires Projectivy Launcher which does not seem to be installed.</string>
@@ -100,7 +100,7 @@
         <item>Is it free? Does it show ads?</item>
             <item>Problem Videos</item>
         <item>Does it refresh by itself?</item>
-            <item>The screen stays black or a video freezes after waking my box.</item>
+            <item>The picture is black or frozen after the box was asleep, or after I used another app.</item>
     </string-array>
     <string-array name="faq_answers">
         <item>A free Christmas video wallpaper for Projectivy Launcher. It streams cozy Christmas videos from YouTube behind your launcher: villages, fireplaces, snowfall and more. Nothing is downloaded to keep; it plays over your internet connection.</item>
@@ -119,14 +119,6 @@
         <item>It is free and shows no ads of its own. Videos come straight from YouTube and belong to their creators.</item>
             <item>Lists videos that could not be played lately and why. Select one to hide it. A video that keeps failing (five times) is rested for a day, and a hidden video can be shown again under Browse &amp; Tidy.</item>
         <item>Yes. When Projectivy asks and the current batch is about an hour and a half old, a fresh one is prepared quietly in the background, and every few hours it does so on its own while your box is online. Some boxes with strong power saving may delay this.</item>
-            <item>A black or frozen screen can happen now and then after a long sleep, when the player has not restarted or a video link has expired. Open and close any app, or open Projectivy’s settings and go back to the home screen, to trigger the next video. If it keeps happening, tell the author which box you use.</item>
-    </string-array>
-    <string-array name="pn_tips">
-        <item>Choose a collection. It can take up to a minute to load…</item>
-        <item>Black or frozen screen? Open and close any app, or Projectivy’s settings, to trigger the next video.</item>
-        <item>Slow to start? The first gathering can take a minute or two. Please wait.</item>
-        <item>Seeing too many repeats? Choose a smaller batch under Stave Six.</item>
-        <item>A video will not play? Look under Problem Videos, near the bottom of this list.</item>
-        <item>Picture soft or stuttering? Lower the quality under Stave Four.</item>
+            <item>Projectivy keeps the video links it was given, and they can go stale while the box sleeps. A few seconds after the box wakes, Projectnativity now asks Projectivy to fetch them again (at most once every ten minutes), which does what entering an app and coming back does by hand. If it still happens, open this screen once, or press Back and go to the homescreen again, and tell the author when it happened.</item>
     </string-array>
 </resources>

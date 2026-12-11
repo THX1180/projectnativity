@@ -11,8 +11,6 @@ import androidx.leanback.widget.GuidedAction
 /** The front page of the settings. */
 class SettingsFragment : PnStepFragment() {
 
-    override val showTips: Boolean = true
-
     override fun onCreateGuidance(savedInstanceState: Bundle?): Guidance {
         return Guidance(
             getString(R.string.plugin_name),
@@ -92,12 +90,12 @@ class SettingsFragment : PnStepFragment() {
     }
 
     private fun qualityText(): CharSequence {
-        val value = "${PreferencesManager.maxHeight}p · ${PreferencesManager.maxFps}fps"
-        return PnLook.emphasise(getString(R.string.stave_quality_desc, value), value)
+        val v = "${PreferencesManager.maxHeight}p · ${PreferencesManager.maxFps}fps"
+        return PnLook.highlight(getString(R.string.stave_quality_desc, v), v)
     }
     private fun countText(): CharSequence {
-        val value = PreferencesManager.itemsPerGathering.toString()
-        return PnLook.emphasise(getString(R.string.stave_count_desc, value), value)
+        val v = PreferencesManager.itemsPerGathering.toString()
+        return PnLook.highlight(getString(R.string.stave_count_desc, v), v)
     }
 
     private fun atmosphereText(): String =

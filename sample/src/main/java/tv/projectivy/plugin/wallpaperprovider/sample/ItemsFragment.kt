@@ -9,8 +9,6 @@ import androidx.leanback.widget.GuidedAction
 /** The individual videos of one collection. Untick to hide; in "My Collection", select to remove. */
 class ItemsFragment : PnStepFragment() {
 
-    override val marqueeTitles: Boolean = true
-
     private var category = CatalogCategory()
     private var pendingKey: String? = null     // in "My Collection": the video waiting for a second tap
 
@@ -25,6 +23,8 @@ class ItemsFragment : PnStepFragment() {
             .firstOrNull { it.id == id } ?: CatalogCategory()
         super.onCreate(savedInstanceState)
     }
+
+    override fun onCreateActionsStylist(): androidx.leanback.widget.GuidedActionsStylist = PnActionsStylist(bigTitles = true)
 
     override fun onCreateGuidance(savedInstanceState: Bundle?): Guidance {
         return Guidance(

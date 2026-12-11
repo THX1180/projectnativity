@@ -1,7 +1,11 @@
 package tv.projectivy.plugin.wallpaperprovider.sample
 
 import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import android.os.IBinder
 import tv.projectivy.plugin.wallpaperprovider.api.WallpaperProviderContract
 import android.util.Log
@@ -26,9 +30,36 @@ class WallpaperProviderService : Service() {
         LinkCache.init(this)
         instance = this
         PnRefreshJob.ensureScheduled(this)
+        registerWakeNudge()
         // First ever start: gather quietly right now, then tell Projectivy (the same thing that happens
         // after ticking and unticking a collection), so nobody has to do that by hand
         if (!PreferencesManager.initialSyncDone) refreshInBackground() else settleIfNeeded()
+    }
+
+    private var wakeReceiver: BroadcastReceiver? = null
+    @Volatile private var lastWakeNudge = 0L
+
+    /**
+     * After the box wakes up, Projectivy may still hold old or stalled video links (black or frozen picture).
+     * A few seconds after the screen comes on, ask it to fetch the batch again: the same thing that
+     * entering an app and coming back does by hand. At most once every 10 minutes.
+     */
+    private fun registerWakeNudge() {
+        try {
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    if (intent?.action != Intent.ACTION_SCREEN_ON) return
+                    val now = System.currentTimeMillis()
+                    if (now - lastWakeNudge < 10 * 60_000L) return
+                    lastWakeNudge = now
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ tellProjectivy() }, 6000L)
+                }
+            }
+            ContextCompat.registerReceiver(this, receiver, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
+            wakeReceiver = receiver
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not watch for wake-up", e)
+        }
     }
 
     /** At every start: if the batch for the current settings is missing or unfinished, finish it quietly now. */
@@ -345,6 +376,8 @@ class WallpaperProviderService : Service() {
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        try { wakeReceiver?.let { unregisterReceiver(it) } } catch (e: Exception) { }
+        wakeReceiver = null
         super.onDestroy()
     }
 
