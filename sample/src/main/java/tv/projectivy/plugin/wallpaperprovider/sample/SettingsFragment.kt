@@ -1,5 +1,7 @@
 package tv.projectivy.plugin.wallpaperprovider.sample
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
 import android.widget.Toast
@@ -12,6 +14,8 @@ import androidx.leanback.widget.GuidedAction
 class SettingsFragment : PnStepFragment() {
 
     override fun onCreateGuidance(savedInstanceState: Bundle?): Guidance {
+        // Short tips fade in and out where the last line of the text used to stand
+        (guidanceStylist as? PnGuidanceStylist)?.tips = resources.getStringArray(R.array.front_tips).toList()
         return Guidance(
             getString(R.string.plugin_name),
             "v${BuildConfig.VERSION_NAME}\n\n${getString(R.string.plugin_description)}",
@@ -72,6 +76,16 @@ class SettingsFragment : PnStepFragment() {
             GuidedAction.Builder(ctx).id(ID_FAQ)
                 .title(R.string.stave_faq).description(R.string.stave_faq_desc)
                 .hasNext(true).build()
+        )
+        actions.add(
+            GuidedAction.Builder(ctx).id(ID_BACKUP)
+                .title(R.string.stave_backup).description(R.string.stave_backup_desc)
+                .multilineDescription(true).build()
+        )
+        actions.add(
+            GuidedAction.Builder(ctx).id(ID_RESTORE)
+                .title(R.string.stave_restore).description(R.string.stave_restore_desc)
+                .multilineDescription(true).build()
         )
         actions.add(
             GuidedAction.Builder(ctx).id(ID_REPORT)
@@ -164,6 +178,21 @@ class SettingsFragment : PnStepFragment() {
                 }.start()
                 updateDescription(ID_REPORT, reportText())
             }
+            ID_BACKUP -> {
+                val appContext = requireContext().applicationContext
+                val host = activity
+                Thread {
+                    val where = PnBackup.save(appContext)
+                    host?.runOnUiThread {
+                        Toast.makeText(
+                            appContext,
+                            if (where != null) appContext.getString(R.string.backup_saved, where) else appContext.getString(R.string.backup_failed),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }.start()
+            }
+            ID_RESTORE -> pickBackupFile()
             ID_REFRESH -> {
                 toast(R.string.refreshing)
                 val appContext = requireContext().applicationContext
@@ -181,6 +210,50 @@ class SettingsFragment : PnStepFragment() {
                 }.start()
             }
         }
+    }
+
+    /** Opens the box's file picker; where there is none, the copy the app saved itself is used. */
+    @Suppress("DEPRECATION")
+    private fun pickBackupFile() {
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+            }
+            startActivityForResult(intent, REQ_RESTORE)
+        } catch (e: Exception) {
+            restoreFrom(PnBackup.readSaved(requireContext()))
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_RESTORE || resultCode != Activity.RESULT_OK) return
+        val uri = data?.data ?: return
+        val text = try {
+            requireContext().contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+        } catch (e: Exception) {
+            null
+        }
+        restoreFrom(text)
+    }
+
+    private fun restoreFrom(text: String?) {
+        if (text == null) {
+            toast(R.string.restore_none)
+            return
+        }
+        if (!PnBackup.restore(text)) {
+            toast(R.string.restore_failed)
+            return
+        }
+        updateDescription(ID_QUALITY, qualityText())
+        updateDescription(ID_ORDER, orderText())
+        updateDescription(ID_COUNT, countText())
+        updateDescription(ID_ATMOS, atmosphereText())
+        (activity as? SettingsActivity)?.applyAtmosphere()
+        toast(R.string.restore_done)
     }
 
     // Called when the user finishes typing into one of the editable lines
@@ -235,5 +308,8 @@ class SettingsFragment : PnStepFragment() {
         private const val ID_ATMOS = 11L
         private const val ID_FAQ = 12L
         private const val ID_PROBLEMS = 13L
+        private const val ID_BACKUP = 14L
+        private const val ID_RESTORE = 15L
+        private const val REQ_RESTORE = 4711
     }
 }

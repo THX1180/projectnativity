@@ -46,6 +46,14 @@ class PnAtmosphereView(context: Context) : View(context) {
 
     private val tick = Runnable { invalidate() }
 
+    // The dark scrim and the vignette never change, so they are painted ONCE into a small picture and then
+    // drawn as a single layer, instead of a gradient and a full-screen rectangle on every frame (less work for
+    // the box, same look, same snow).
+    private var overlayPlain: Bitmap? = null
+    private var overlayScrim: Bitmap? = null
+    private val overlayPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val fullScreen = Rect()
+
     init {
         isFocusable = false
         isClickable = false
@@ -77,6 +85,9 @@ class PnAtmosphereView(context: Context) : View(context) {
             floatArrayOf(0.35f, 0.65f, 1f),
             Shader.TileMode.CLAMP
         )
+        fullScreen.set(0, 0, w, h)
+        overlayPlain = buildOverlay(w, h, false)
+        overlayScrim = buildOverlay(w, h, true)
         flakes.clear()
         repeat(48) {
             val r = (1.2f + random.nextFloat() * 3.2f) * density
@@ -90,6 +101,21 @@ class PnAtmosphereView(context: Context) : View(context) {
         }
     }
 
+    private fun buildOverlay(w: Int, h: Int, scrim: Boolean): Bitmap? {
+        return try {
+            val sw = maxOf(1, w / 4)
+            val sh = maxOf(1, h / 4)
+            val bmp = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888)
+            val c = Canvas(bmp)
+            c.scale(sw / w.toFloat(), sh / h.toFloat())
+            if (scrim) c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), scrimPaint)
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), vignettePaint)
+            bmp
+        } catch (e: Throwable) {
+            null
+        }
+    }
+
     override fun onDraw(canvas: Canvas) {
         if (!effectsOn || width == 0) return
         val now = SystemClock.uptimeMillis()
@@ -97,7 +123,9 @@ class PnAtmosphereView(context: Context) : View(context) {
         lastFrame = now
 
         drawSlides(canvas, now)
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), vignettePaint)
+        val overlay = if (slides.isNotEmpty()) overlayScrim else overlayPlain
+        if (overlay != null) canvas.drawBitmap(overlay, null, fullScreen, overlayPaint)
+        else canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), vignettePaint)
         drawSnow(canvas, now, dt)
 
         removeCallbacks(tick)
@@ -119,7 +147,7 @@ class PnAtmosphereView(context: Context) : View(context) {
             val next = slides[(slideIndex + 1) % slides.size]
             drawOne(canvas, next, (255 * into / FADE_MS).toInt().coerceIn(0, 255), 1f + KEN_BURNS * (into / (SLIDE_MS + FADE_MS)))
         }
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), scrimPaint)
+        if (overlayScrim == null) canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), scrimPaint)
     }
 
     private fun drawOne(canvas: Canvas, bmp: Bitmap, alpha: Int, zoom: Float) {

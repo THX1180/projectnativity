@@ -85,6 +85,9 @@ class WallpaperProviderService : Service() {
             return when (event) {
                 // Projectivy asks for a fresh batch of videos; it then cycles through them on its own timer
                 is Event.TimeElapsed -> provideVideos()
+                // The launcher is in use again (woke from sleep, or back from an app): hand over a fresh order
+                // from memory, at most every 5 minutes, so a frozen or black picture restarts by itself
+                is Event.LauncherIdleModeChanged -> if (!event.isIdle) provideOnWake() else emptyList()
                 else -> emptyList()   // an empty list leaves the current wallpaper untouched
             }
         }
@@ -144,7 +147,27 @@ class WallpaperProviderService : Service() {
      *  2. settings changed, but enough links are already remembered -> build a batch from those at once;
      *  3. otherwise gather properly (this is the slow one, usually only the very first time).
      */
+    @Volatile private var lastServedAt = 0L
+
+    /** From memory only, never from the network: instant, and nothing is asked of YouTube. */
+    private fun provideOnWake(): List<Wallpaper> {
+        return try {
+            val now = System.currentTimeMillis()
+            if (now - lastServedAt < 5 * 60_000L) return emptyList()
+            val items = CatalogRepository.enabledItems(applicationContext, allowNetwork = false)
+            if (items.isEmpty()) return emptyList()
+            val saved = BatchMemory.load(applicationContext, signature(items)) ?: return emptyList()
+            lastServedAt = now
+            servedSize = saved.wallpapers.size
+            if (PreferencesManager.shuffle) freshOrder(saved.wallpapers) else saved.wallpapers
+        } catch (e: Exception) {
+            Log.w(TAG, "Wake refresh failed", e)
+            emptyList()
+        }
+    }
+
     private fun provideVideos(): List<Wallpaper> {
+        lastServedAt = System.currentTimeMillis()
         try {
             val items = CatalogRepository.enabledItems(applicationContext, allowNetwork = false)
             if (items.isNotEmpty()) {

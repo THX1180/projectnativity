@@ -57,6 +57,40 @@ object StreamResolver {
     @Volatile private var botCheck = false
     @Volatile private var botStep = 0
 
+    private var store: android.content.SharedPreferences? = null
+
+    /** Remembers a running YouTube pause across restarts and reinstalls-over-the-top, so a restart does not ask again at once. */
+    @Synchronized
+    fun init(context: android.content.Context) {
+        if (store != null) return
+        try {
+            val s = context.applicationContext.getSharedPreferences("pn_youtube_state", android.content.Context.MODE_PRIVATE)
+            store = s
+            val now = System.currentTimeMillis()
+            val until = s.getLong("until", 0L)
+            if (until > now) {
+                pausedUntil = until
+                botCheck = s.getBoolean("bot", false)
+            }
+            if (now - s.getLong("savedAt", 0L) < 12L * 60 * 60 * 1000) {
+                botStep = s.getInt("botStep", 0)
+                pauseStep = s.getInt("pauseStep", 0)
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("StreamResolver", "Could not read the saved pause", e)
+        }
+    }
+
+    private fun persist() {
+        try {
+            store?.edit()
+                ?.putLong("until", pausedUntil)?.putBoolean("bot", botCheck)
+                ?.putInt("botStep", botStep)?.putInt("pauseStep", pauseStep)
+                ?.putLong("savedAt", System.currentTimeMillis())?.apply()
+        } catch (e: Exception) {
+        }
+    }
+
     fun isPaused() = System.currentTimeMillis() < pausedUntil
     fun pausedUntilMs() = pausedUntil
     fun skippedCount() = skipped.get()
@@ -85,6 +119,7 @@ object StreamResolver {
         trouble = 0
         botCheck = false
         botStep = 0
+        persist()
     }
 
     /** YouTube says "sign in to confirm you're not a bot": the whole connection is blocked for a while. Leave it alone. */
@@ -95,6 +130,7 @@ object StreamResolver {
         pausedUntil = System.currentTimeMillis() + minutes * 60_000L
         botCheck = true
         botStep++
+        persist()
     }
 
     private fun goodAnswer() {
@@ -103,6 +139,7 @@ object StreamResolver {
         trouble = 0
         pauseStep = 0
         lastGoodAt = System.currentTimeMillis()
+        persist()
     }
 
     private fun problem() {
@@ -112,6 +149,7 @@ object StreamResolver {
             pausedUntil = System.currentTimeMillis() + minutes * 60_000L
             pauseStep++
             trouble = 0
+            persist()
         }
     }
 

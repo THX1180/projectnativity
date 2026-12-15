@@ -50,6 +50,7 @@ object PreferencesManager {
 
     fun init(context: Context) {
         preferences = PreferenceManager.getDefaultSharedPreferences(context)
+        StreamResolver.init(context)   // brings back a YouTube pause that was running before a restart
     }
 
     private val json by lazy {
@@ -119,9 +120,9 @@ object PreferencesManager {
             dirty = true
         }
 
-    /** True: films in random order. False: the programme in its written order. */
+    /** False (the default): the programme in its written order. True: films in random order. */
     var shuffle: Boolean
-        get() = preferences.getBoolean(KEY_SHUFFLE, true)
+        get() = preferences.getBoolean(KEY_SHUFFLE, false)
         set(value) {
             preferences.edit().putBoolean(KEY_SHUFFLE, value).apply()
             dirty = true

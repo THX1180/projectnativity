@@ -97,7 +97,51 @@ object PnFit {
     }
 }
 
+/** Fades through a list of short tips, one at a time, in one text view. */
+private class PnTipRotator(private val view: TextView, private val tips: List<String>) {
+    private var index = 0
+    private var attached = false
+    private val next = Runnable { fadeToNext() }
+
+    fun start() {
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                attached = true
+                v.removeCallbacks(next)
+                v.postDelayed(next, HOLD_MS)
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                attached = false
+                v.removeCallbacks(next)
+                v.animate().cancel()
+                v.alpha = 1f
+            }
+        })
+    }
+
+    private fun fadeToNext() {
+        if (!attached) return
+        view.animate().alpha(0f).setDuration(FADE_MS).withEndAction {
+            if (!attached) return@withEndAction
+            index = (index + 1) % tips.size
+            view.text = tips[index]
+            view.animate().alpha(1f).setDuration(FADE_MS).withEndAction {
+                if (attached) view.postDelayed(next, HOLD_MS)
+            }.start()
+        }.start()
+    }
+
+    private companion object {
+        const val HOLD_MS = 8000L
+        const val FADE_MS = 600L
+    }
+}
+
 class PnGuidanceStylist : GuidanceStylist() {
+    /** Short tips that take the place of the last paragraph of the text (set by the front page). */
+    var tips: List<String> = emptyList()
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, guidance: Guidance): View {
         val view = super.onCreateView(inflater, container, guidance)
         return try {
@@ -169,7 +213,9 @@ class PnGuidanceStylist : GuidanceStylist() {
         column.addView(title, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         PnFit.install(title)   // "Projectnativity" must stay on one line
 
-        val description = guidance.description?.toString().orEmpty()
+        val tipList = tips
+        var description = guidance.description?.toString().orEmpty()
+        if (tipList.isNotEmpty() && description.contains("\n\n")) description = description.substringBeforeLast("\n\n")
         if (description.isNotBlank()) {
             column.addView(
                 TextView(ctx).apply {
@@ -184,6 +230,23 @@ class PnGuidanceStylist : GuidanceStylist() {
                 android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                     .apply { topMargin = (h * 0.01f).toInt() }
             )
+        }
+
+        if (tipList.isNotEmpty()) {
+            val tip = TextView(ctx).apply {
+                text = tipList[0]
+                setTextColor(PnLook.PARCHMENT)
+                typeface = PnLook.bodyItalic(ctx)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+                setLineSpacing(0f, 1.15f)
+                maxLines = 4
+            }
+            column.addView(
+                tip,
+                android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = (h * 0.025f).toInt() }
+            )
+            if (tipList.size > 1) PnTipRotator(tip, tipList).start()
         }
 
         row.addView(
@@ -274,6 +337,7 @@ class PnActionsStylist(private val bigTitles: Boolean = false) : GuidedActionsSt
             grid.setPadding(grid.paddingLeft, pad, grid.paddingRight, pad)
             grid.clipToPadding = true
             grid.setItemViewCacheSize(12)   // keeps a few more rows ready while scrolling
+            grid.itemAnimator?.changeDuration = 0L   // no cross-fade when a row's text changes
         }
         return view
     }
