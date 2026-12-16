@@ -38,6 +38,8 @@ object PreferencesManager {
     private const val KEY_LAST_REPORT = "pn_last_report"
     private const val KEY_ATMOSPHERE = "pn_atmosphere"
     private const val KEY_INITIAL_SYNC = "pn_initial_sync"
+    private const val KEY_WAKE_LOG = "pn_wake_log"
+    private const val KEY_LAST_ASK = "pn_last_projectivy_ask"
 
     const val DEFAULT_CATALOG_URL =
         "https://raw.githubusercontent.com/THX1180/projectnativity/main/programme.txt"
@@ -156,6 +158,20 @@ object PreferencesManager {
         get() = preferences.getBoolean(KEY_INITIAL_SYNC, false)
         set(value) {
             preferences.edit().putBoolean(KEY_INITIAL_SYNC, value).apply()
+        }
+
+    /** A short diary of wake-ups and reloads, shown on the settings page (Notes line). */
+    var wakeLog: String
+        get() = preferences.getString(KEY_WAKE_LOG, "") ?: ""
+        set(value) {
+            preferences.edit().putString(KEY_WAKE_LOG, value).apply()
+        }
+
+    /** When Projectivy itself last asked for videos (0 = never). */
+    var lastProjectivyAsk: Long
+        get() = preferences.getLong(KEY_LAST_ASK, 0L)
+        set(value) {
+            preferences.edit().putLong(KEY_LAST_ASK, value).apply()
         }
 
     /** A one-line note about the most recent gathering, shown on the settings page. */

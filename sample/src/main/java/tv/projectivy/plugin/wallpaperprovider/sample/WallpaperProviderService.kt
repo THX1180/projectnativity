@@ -49,10 +49,11 @@ class WallpaperProviderService : Service() {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
                     if (intent?.action != Intent.ACTION_SCREEN_ON) return
+                    PnWake.log("screen on")
                     val now = System.currentTimeMillis()
                     if (now - lastWakeNudge < 10 * 60_000L) return
                     lastWakeNudge = now
-                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ tellProjectivy() }, 6000L)
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ PnWake.tell(applicationContext, "after wake") }, 6000L)
                 }
             }
             ContextCompat.registerReceiver(this, receiver, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
@@ -82,6 +83,11 @@ class WallpaperProviderService : Service() {
 
     private val binder = object : IWallpaperProviderService.Stub() {
         override fun getWallpapers(event: Event?): List<Wallpaper> {
+            // (our own refresh job calls this from inside this app; Projectivy calls it from outside)
+            if (android.os.Binder.getCallingUid() != android.os.Process.myUid()) {
+                PreferencesManager.lastProjectivyAsk = System.currentTimeMillis()
+                PnWake.log("Projectivy asked (${event?.javaClass?.simpleName ?: "?"})")
+            }
             return when (event) {
                 // Projectivy asks for a fresh batch of videos; it then cycles through them on its own timer
                 is Event.TimeElapsed -> provideVideos()
@@ -148,15 +154,23 @@ class WallpaperProviderService : Service() {
      *  3. otherwise gather properly (this is the slow one, usually only the very first time).
      */
     @Volatile private var lastServedAt = 0L
+    @Volatile private var pushNext = false   // tell Projectivy about the next finished batch even if it is not bigger
 
     /** From memory only, never from the network: instant, and nothing is asked of YouTube. */
     private fun provideOnWake(): List<Wallpaper> {
         return try {
             val now = System.currentTimeMillis()
+            PnWake.log("launcher in use again")
             if (now - lastServedAt < 5 * 60_000L) return emptyList()
             val items = CatalogRepository.enabledItems(applicationContext, allowNetwork = false)
             if (items.isEmpty()) return emptyList()
-            val saved = BatchMemory.load(applicationContext, signature(items)) ?: return emptyList()
+            val saved = BatchMemory.load(applicationContext, signature(items))
+            if (saved == null) {
+                // The remembered batch is too old (a long sleep): gather a new one quietly, then push it to Projectivy
+                pushNext = true
+                refreshInBackground()
+                return emptyList()
+            }
             lastServedAt = now
             servedSize = saved.wallpapers.size
             if (PreferencesManager.shuffle) freshOrder(saved.wallpapers) else saved.wallpapers
@@ -246,18 +260,7 @@ class WallpaperProviderService : Service() {
         return true
     }
 
-    private fun tellProjectivy() {
-        try {
-            val intent = Intent(WallpaperProviderContract.ACTION_WALLPAPER_PROVIDER_UPDATED).apply {
-                `package` = "com.spocky.projengmenu"
-                putExtra(WallpaperProviderContract.EXTRA_PROVIDER_ID, getString(R.string.plugin_uuid))
-                putExtra(WallpaperProviderContract.EXTRA_UPDATE_REASON, WallpaperProviderContract.UpdateReason.PREFS_CHANGED)
-            }
-            sendBroadcast(intent)
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not tell Projectivy", e)
-        }
-    }
+    private fun tellProjectivy() = PnWake.tell(applicationContext, null)
 
     @Volatile private var lastFirstUri: String? = null
 
@@ -289,7 +292,8 @@ class WallpaperProviderService : Service() {
                     val result = gatherVideos()
                     round++
                     val first = finishInitialSync(result.size)
-                    if (result.size > servedSize) {
+                    if (result.size > servedSize || (pushNext && result.isNotEmpty())) {
+                        pushNext = false
                         servedSize = result.size
                         if (!first) tellProjectivy()
                         told++
