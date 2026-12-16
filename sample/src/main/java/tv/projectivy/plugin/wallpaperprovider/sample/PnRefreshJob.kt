@@ -79,7 +79,7 @@ class PnRefreshJob : android.app.job.JobService() {
         private const val TAG = "PnRefreshJob"
         private const val OLD_JOB_ID = 7301
         private const val JOB_ID = 7302
-        private const val STALE_MS = 2L * 60 * 60 * 1000
+        private const val STALE_MS = 4L * 60 * 60 * 1000
         private const val STAY_MS = 150_000L
         private const val EVERY_MS = 60L * 60 * 1000
 

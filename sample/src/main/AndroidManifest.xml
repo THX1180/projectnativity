@@ -88,11 +88,10 @@
                 android:name="itemsCacheDurationMillis"
                 android:value="@integer/items_cache_duration_millis"/>
 
-            <!-- time_elapsed (1) + launcher_idle_mode_changed (16): the second one tells us when the launcher is in use
-                 again (after sleep, or coming back from an app), so a stalled picture can be refreshed from memory -->
+            <!-- Projectnativity only needs the regular time_elapsed event -->
             <meta-data
                 android:name="updateMode"
-                android:value="17"/>
+                android:value="1"/>
         </service>
 
     </application>
