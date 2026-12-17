@@ -90,6 +90,7 @@ class WallpaperProviderService : Service() {
             if (android.os.Binder.getCallingUid() != android.os.Process.myUid()) {
                 PreferencesManager.lastProjectivyAsk = System.currentTimeMillis()
                 PnWake.log("Projectivy asked (${event?.javaClass?.simpleName ?: "?"})")
+                PreferencesManager.orderCursor = PreferencesManager.orderCursor + 1   // next time the in-order list starts one video further
             }
             return when (event) {
                 // Projectivy asks for a fresh batch of videos; it then cycles through them on its own timer
@@ -155,7 +156,19 @@ class WallpaperProviderService : Service() {
      */
     @Volatile private var lastServedAt = 0L
 
+    /**
+     * In order, the list is the same on every reload, so Projectivy may see "nothing changed" and leave a frozen
+     * picture alone, and a restart always begins at the very first video. So the list keeps its order but starts one
+     * video further each time Projectivy asks (a "round" through the same order).
+     */
     private fun provideVideos(): List<Wallpaper> {
+        val list = provideVideosRaw()
+        if (PreferencesManager.shuffle || list.size < 2) return list
+        val start = PreferencesManager.orderCursor % list.size
+        return if (start == 0) list else list.drop(start) + list.take(start)
+    }
+
+    private fun provideVideosRaw(): List<Wallpaper> {
         lastServedAt = System.currentTimeMillis()
         try {
             val items = CatalogRepository.enabledItems(applicationContext, allowNetwork = false)

@@ -39,6 +39,7 @@ object PreferencesManager {
     private const val KEY_ATMOSPHERE = "pn_atmosphere"
     private const val KEY_INITIAL_SYNC = "pn_initial_sync"
     private const val KEY_WAKE_LOG = "pn_wake_log"
+    private const val KEY_ORDER_CURSOR = "pn_order_cursor"
     private const val KEY_LAST_ASK = "pn_last_projectivy_ask"
 
     const val DEFAULT_CATALOG_URL =
@@ -165,6 +166,13 @@ object PreferencesManager {
         get() = preferences.getString(KEY_WAKE_LOG, "") ?: ""
         set(value) {
             preferences.edit().putString(KEY_WAKE_LOG, value).apply()
+        }
+
+    /** Counts Projectivy's requests; in "In order" mode the list starts that many videos further along. */
+    var orderCursor: Int
+        get() = preferences.getInt(KEY_ORDER_CURSOR, 0)
+        set(value) {
+            preferences.edit().putInt(KEY_ORDER_CURSOR, if (value < 0 || value > 100000) 0 else value).apply()
         }
 
     /** When Projectivy itself last asked for videos (0 = never). */
