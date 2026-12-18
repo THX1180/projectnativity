@@ -37,32 +37,94 @@ class WallpaperProviderService : Service() {
     }
 
     private var wakeReceiver: BroadcastReceiver? = null
+    private var netCallback: android.net.ConnectivityManager.NetworkCallback? = null
     @Volatile private var lastWakeNudge = 0L
+    @Volatile private var screenOffAt = 0L
+    @Volatile private var networkLost = false
+    @Volatile private var nudgeWaiting: String? = null
+    private val nudgeHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private fun online(): Boolean = try {
+        val cm = getSystemService(android.net.ConnectivityManager::class.java)
+        cm?.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    } catch (e: Exception) {
+        true
+    }
+
+    /** Wants Projectivy to fetch a fresh video, as soon as the internet is really there (at most every 5 minutes). */
+    private fun wantNudge(reason: String) {
+        nudgeWaiting = reason
+        nudgeHandler.removeCallbacks(tryNudge)
+        nudgeHandler.postDelayed(tryNudge, 8000L)
+    }
+
+    private val tryNudge = Runnable {
+        val reason = nudgeWaiting ?: return@Runnable
+        if (!online()) {
+            PnWake.log("waiting for the internet")
+            return@Runnable   // the network callback tries again when it is back
+        }
+        nudgeWaiting = null
+        val now = System.currentTimeMillis()
+        if (now - lastWakeNudge < 5 * 60_000L) return@Runnable
+        lastWakeNudge = now
+        PnWake.tell(applicationContext, reason)
+    }
 
     /**
-     * After the box wakes up, Projectivy may still hold old or stalled video links (black or frozen picture).
-     * A few seconds after the screen comes on, ask it to fetch the batch again: the same thing that
-     * entering an app and coming back does by hand. At most once every 10 minutes.
+     * After the box wakes up, or the internet comes back, the picture Projectivy holds may be stalled (black or
+     * frozen). Ask it to fetch the videos again once the connection is really there: the same effect as leaving
+     * the configuration screen by hand.
      */
     private fun registerWakeNudge() {
         try {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
-                    if (intent?.action != Intent.ACTION_SCREEN_ON) return
-                    PnWake.log("screen on")
                     val now = System.currentTimeMillis()
-                    if (now - lastWakeNudge < 10 * 60_000L) return
-                    // Only after a long absence: a reload starts the list again from its first video
-                    val lastAsk = PreferencesManager.lastProjectivyAsk
-                    if (lastAsk <= 0L || now - lastAsk < 4 * 60 * 60_000L) return
-                    lastWakeNudge = now
-                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ PnWake.tell(applicationContext, "after wake") }, 6000L)
+                    when (intent?.action) {
+                        Intent.ACTION_SCREEN_OFF -> screenOffAt = now
+                        Intent.ACTION_SCREEN_ON -> {
+                            PnWake.log("screen on")
+                            val off = screenOffAt
+                            if (off > 0L && now - off >= 15 * 60_000L) wantNudge("woke after ${(now - off) / 60_000L} min")
+                        }
+                    }
                 }
             }
-            ContextCompat.registerReceiver(this, receiver, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+            }
+            ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
             wakeReceiver = receiver
         } catch (e: Exception) {
             Log.w(TAG, "Could not watch for wake-up", e)
+        }
+        try {
+            val cm = getSystemService(android.net.ConnectivityManager::class.java)
+            val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+                override fun onLost(network: android.net.Network) {
+                    networkLost = true
+                    PnWake.log("internet lost")
+                }
+
+                override fun onAvailable(network: android.net.Network) {
+                    if (networkLost) {
+                        networkLost = false
+                        PnWake.log("internet back")
+                        wantNudge("internet back")
+                    } else if (nudgeWaiting != null) {
+                        wantNudge(nudgeWaiting ?: "internet back")
+                    }
+                }
+            }
+            cm?.registerNetworkCallback(
+                android.net.NetworkRequest.Builder().addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET).build(),
+                callback
+            )
+            netCallback = callback
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not watch the internet connection", e)
         }
     }
 
@@ -162,10 +224,39 @@ class WallpaperProviderService : Service() {
      * video further each time Projectivy asks (a "round" through the same order).
      */
     private fun provideVideos(): List<Wallpaper> {
-        val list = provideVideosRaw()
+        val list = checkLinks(provideVideosRaw())
         if (PreferencesManager.shuffle || list.size < 2) return list
         val start = PreferencesManager.orderCursor % list.size
         return if (start == 0) list else list.drop(start) + list.take(start)
+    }
+
+    @Volatile private var lastInvalidate = 0L
+    @Volatile private var pushNext = false   // tell Projectivy about the next finished batch even if it is not bigger
+
+    /**
+     * Before Projectivy gets the links, make sure YouTube still honours them. A refused link (expired, or tied to
+     * another internet address after the box reconnected) is what shows up as a black or frozen picture.
+     */
+    private fun checkLinks(list: List<Wallpaper>): List<Wallpaper> {
+        if (list.isEmpty() || !online()) return list
+        return try {
+            val dead = StreamProbe.dead(list.map { it.uri })
+            if (dead.isEmpty()) return list
+            PnWake.log("dead links: ${dead.size} of ${list.size}")
+            val all = dead.size >= list.size
+            val now = System.currentTimeMillis()
+            if (now - lastInvalidate > (if (all) 3 * 60 * 60_000L else 30 * 60_000L)) {
+                lastInvalidate = now
+                LinkCache.dropStreams(dead)
+                BatchMemory.clear(applicationContext)
+                pushNext = true
+                refreshInBackground()
+            }
+            if (all) list else list.filter { it.uri !in dead }.also { servedSize = it.size }
+        } catch (e: Exception) {
+            Log.w(TAG, "Link check failed", e)
+            list
+        }
     }
 
     private fun provideVideosRaw(): List<Wallpaper> {
@@ -280,7 +371,8 @@ class WallpaperProviderService : Service() {
                     val result = gatherVideos()
                     round++
                     val first = finishInitialSync(result.size)
-                    if (result.size > servedSize) {
+                    if (result.size > servedSize || (pushNext && result.isNotEmpty())) {
+                        pushNext = false
                         servedSize = result.size
                         if (!first) tellProjectivy()
                         told++
@@ -417,6 +509,9 @@ class WallpaperProviderService : Service() {
         retryHandler.removeCallbacks(retryRun)
         try { wakeReceiver?.let { unregisterReceiver(it) } } catch (e: Exception) { }
         wakeReceiver = null
+        try { netCallback?.let { getSystemService(android.net.ConnectivityManager::class.java)?.unregisterNetworkCallback(it) } } catch (e: Exception) { }
+        netCallback = null
+        nudgeHandler.removeCallbacks(tryNudge)
         super.onDestroy()
     }
 

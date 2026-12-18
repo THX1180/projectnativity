@@ -51,6 +51,14 @@ object LinkCache {
         map[key] = Entry(System.currentTimeMillis(), resolved)
     }
 
+    /** Forgets the remembered links whose stream address is in [dead] (YouTube refused them). */
+    fun dropStreams(dead: Set<String>) {
+        for ((key, e) in map) {
+            if (e.resolved.streamUrl in dead) map.remove(key)
+        }
+        save()
+    }
+
     /** Forgets every remembered link (memory and disk). */
     fun clear() {
         map.clear()
