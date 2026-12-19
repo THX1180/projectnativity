@@ -119,8 +119,8 @@ class SettingsFragment : PnStepFragment() {
         val report = PreferencesManager.lastReport.ifBlank { getString(R.string.report_none) }
         val crash = PnCrashNote.read(requireContext())
         val wake = PreferencesManager.wakeLog
-        val text = if (crash != null) "$crash\n$report" else report
-        return if (wake.isNotBlank()) "$text\nWake diary: $wake" else text
+        val diary = if (wake.isNotBlank()) "Diary: $wake" else null
+        return listOfNotNull(crash, diary, report).joinToString("\n")
     }
 
     private fun orderText(): String =

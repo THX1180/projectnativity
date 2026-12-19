@@ -11,14 +11,16 @@ import java.util.Locale
 /** Asking Projectivy to fetch the videos again, and a short diary of wake-ups shown on the front page (Notes line). */
 object PnWake {
     private const val TAG = "PnWake"
-    private const val MAX_ENTRIES = 10
+    private const val MAX_ENTRIES = 14
 
     @Synchronized
     fun log(what: String) {
         try {
             val clock = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
             val parts = PreferencesManager.wakeLog.split(" · ").filter { it.isNotBlank() }.toMutableList()
-            parts.add("$clock $what")
+            val entry = "$clock $what"
+            if (parts.lastOrNull() == entry) return   // the same thing twice in one minute: once is enough
+            parts.add(entry)
             while (parts.size > MAX_ENTRIES) parts.removeAt(0)
             PreferencesManager.wakeLog = parts.joinToString(" · ")
         } catch (e: Exception) {

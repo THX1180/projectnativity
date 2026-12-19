@@ -149,16 +149,24 @@ class WallpaperProviderService : Service() {
     private val binder = object : IWallpaperProviderService.Stub() {
         override fun getWallpapers(event: Event?): List<Wallpaper> {
             // (our own refresh job calls this from inside this app; Projectivy calls it from outside)
+            var longSilenceHours = 0L
             if (android.os.Binder.getCallingUid() != android.os.Process.myUid()) {
-                PreferencesManager.lastProjectivyAsk = System.currentTimeMillis()
-                PnWake.log("Projectivy asked (${event?.javaClass?.simpleName ?: "?"})")
+                val now = System.currentTimeMillis()
+                val before = PreferencesManager.lastProjectivyAsk
+                if (before > 0L && now - before > 3 * 60 * 60_000L) longSilenceHours = (now - before) / 3_600_000L
+                PreferencesManager.lastProjectivyAsk = now
+                PnWake.log("ask")
                 PreferencesManager.orderCursor = PreferencesManager.orderCursor + 1   // next time the in-order list starts one video further
             }
-            return when (event) {
+            val answer = when (event) {
                 // Projectivy asks for a fresh batch of videos; it then cycles through them on its own timer
                 is Event.TimeElapsed -> provideVideos()
                 else -> emptyList()   // an empty list leaves the current wallpaper untouched
             }
+            // Projectivy has been silent for hours (the box slept): it has just refreshed its list, but it keeps
+            // playing the old, stalled video until told to apply the new one. Tell it, as leaving the settings does.
+            if (longSilenceHours > 0L && answer.isNotEmpty()) wantNudge("first ask after $longSilenceHours h")
+            return answer
         }
 
         override fun getPreferences(): String {
