@@ -123,9 +123,9 @@ object PreferencesManager {
             dirty = true
         }
 
-    /** False (the default): the programme in its written order. True: films in random order. */
+    /** True (the default): films in a shuffled mix, unseen ones first. False: the programme in its written order. */
     var shuffle: Boolean
-        get() = preferences.getBoolean(KEY_SHUFFLE, false)
+        get() = preferences.getBoolean(KEY_SHUFFLE, true)
         set(value) {
             preferences.edit().putBoolean(KEY_SHUFFLE, value).apply()
             dirty = true

@@ -3,17 +3,26 @@
 A Christmas video wallpaper plugin for [Projectivy Launcher](https://play.google.com/store/apps/details?id=com.spocky.projengmenu) on Android TV / Google TV.
 Cozy Christmas videos from YouTube play behind your launcher — Dickensian streets, snowy villages and crackling yule logs.
 
-* Curated Christmas collections, updated by the author through `programme.txt`
+* Curated Christmas collections, updated by the author through `programme.txt` (about 125 videos in three collections)
 * Add your own YouTube videos from the settings (playlists and searches are experimental / buggy)
-* Hide any video you don't like
-* Picture quality and number of videos per gathering
-* A built-in FAQ in the settings explains every option
+* Hide any video you don't like; long titles glide sideways so you can read them in full
+* Picture quality (480p/720p/1080p at 30 or 60 fps), play order (Shuffled by default, or In order) and 6, 10, 20 or 30 videos per gathering
+* **Keepsake**: save your collections, hidden videos, own links and settings to a file in Downloads, and restore them later
+* A Dickensian settings screen (staves instead of settings) with snow, slideshow and golden glow, which can be switched off
+* A built-in FAQ in the settings explains every option, and short tips fade in and out on the front page
 * Sound and transitions are handled by Projectivy's own video wallpaper settings
 
 ## Install
 1. Download `Projectnativity.apk` from the latest **Release** and install it on your TV (for example with the *Downloader* app).
 2. In Projectivy: **Settings → Appearance → Wallpaper → Launcher wallpaper** and pick **Projectnativity**.
 3. Turn sound off and pick a transition in Projectivy's wallpaper settings if you like.
+
+## Good to know
+* **Shuffled** shows every video in turn (videos not seen yet come first). **In order** takes each batch from the top of the programme, so with a long list only the first videos ever play.
+* A fresh batch is prepared about every hour and a half; Projectivy holds one batch at a time.
+* **Black or frozen picture after the box slept?** Projectivy sometimes keeps the old video, whose link has expired. Open any app or settings page and come back to the homescreen; Projectivy then fetches fresh videos. The app also checks every link before handing it over and asks Projectivy for fresh videos after a long sleep or when the internet returns.
+* **YouTube robot check?** If YouTube blocks your connection (the "Notes · Last Gathering" line says so), the app pauses by itself and tries again later. Avoid installing and resetting many times in a row.
+* The end of the "Notes · Last Gathering" line holds a small diary of wake-ups and reloads, useful when reporting a problem.
 
 ## Updating the programme (author)
 Edit `programme.txt` in this repository. Every installation looks for a newer list every few hours,
@@ -28,6 +37,9 @@ https://youtu.be/XXXXXXXXXXX | Optional nicer title
 https://www.youtube.com/playlist?list=PLxxxxxxxx
 search: cozy christmas ambience
 ```
+
+## Version
+1.1.0 is the first stable release.
 
 ## Notes
 * Not affiliated with YouTube or Projectivy. For personal use; sideload only.

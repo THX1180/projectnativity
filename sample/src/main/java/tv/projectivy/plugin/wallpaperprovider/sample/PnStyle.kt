@@ -170,14 +170,14 @@ class PnGuidanceStylist : GuidanceStylist() {
         val row = android.widget.LinearLayout(ctx).apply { orientation = android.widget.LinearLayout.HORIZONTAL }
 
         guidance.iconDrawable?.let { icon ->
-            val size = (w * 0.125f).toInt()
+            val size = (w * 0.123f).toInt()
             row.addView(
                 android.widget.ImageView(ctx).apply {
                     setImageDrawable(icon)
                     scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 },
-                android.widget.LinearLayout.LayoutParams(size, size).apply { topMargin = (h * 0.05f).toInt() }
+                android.widget.LinearLayout.LayoutParams(size, size).apply { topMargin = (h * 0.188f).toInt() }
             )
         }
 
@@ -244,19 +244,19 @@ class PnGuidanceStylist : GuidanceStylist() {
             column.addView(
                 tip,
                 android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    .apply { topMargin = (h * 0.025f).toInt() }
+                    .apply { topMargin = (h * 0.02f).toInt() }
             )
             if (tipList.size > 1) PnTipRotator(tip, tipList).start()
         }
 
         row.addView(
             column,
-            android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = (w * 0.012f).toInt() }
+            android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = (w * 0.015f).toInt() }
         )
         root.addView(
             row,
             android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = (h * 0.255f).toInt()
+                topMargin = (h * 0.206f).toInt()
                 leftMargin = (w * 0.06f).toInt()
                 rightMargin = (w * 0.02f).toInt()
             }
@@ -321,7 +321,7 @@ class PnGuidanceStylist : GuidanceStylist() {
     }
 }
 
-class PnActionsStylist(private val bigTitles: Boolean = false) : GuidedActionsStylist() {
+class PnActionsStylist(private val bigTitles: Boolean = false, private val wrapTitles: Boolean = false) : GuidedActionsStylist() {
     private companion object {
         const val BIG_TITLE_SP = 17f          // video list titles; raise or lower here
         const val SCROLL_DELAY_MS = 1800L     // wait before a selected title starts to scroll
@@ -412,7 +412,12 @@ class PnActionsStylist(private val bigTitles: Boolean = false) : GuidedActionsSt
         vh.titleView?.let {
             it.setTextColor(PnLook.GOLD)
             it.typeface = PnLook.title(vh.itemView.context)
-            if (bigTitles) {
+            if (wrapTitles) {
+                // FAQ: every question at the same readable size, on up to three lines, never shrunk
+                it.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                it.maxLines = 3
+                it.ellipsize = android.text.TextUtils.TruncateAt.END
+            } else if (bigTitles) {
                 // Video lists: long titles get two lines at a comfortable size instead of shrinking
                 it.setTextSize(TypedValue.COMPLEX_UNIT_SP, BIG_TITLE_SP)
                 it.maxLines = 1

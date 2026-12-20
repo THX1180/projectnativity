@@ -8,6 +8,8 @@ import androidx.leanback.widget.GuidedAction
 /** Questions and answers on how to use Projectnativity. Scroll with the arrow keys; nothing to change here. */
 class FaqFragment : PnStepFragment() {
 
+    override fun onCreateActionsStylist(): androidx.leanback.widget.GuidedActionsStylist = PnActionsStylist(wrapTitles = true)
+
     override fun onCreateGuidance(savedInstanceState: Bundle?): Guidance {
         return Guidance(
             getString(R.string.faq_title),
