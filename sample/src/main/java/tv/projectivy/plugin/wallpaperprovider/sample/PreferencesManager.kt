@@ -40,6 +40,7 @@ object PreferencesManager {
     private const val KEY_INITIAL_SYNC = "pn_initial_sync"
     private const val KEY_WAKE_LOG = "pn_wake_log"
     private const val KEY_ORDER_CURSOR = "pn_order_cursor"
+    private const val KEY_INORDER_NEXT = "pn_inorder_next"
     private const val KEY_LAST_ASK = "pn_last_projectivy_ask"
 
     const val DEFAULT_CATALOG_URL =
@@ -166,6 +167,13 @@ object PreferencesManager {
         get() = preferences.getString(KEY_WAKE_LOG, "") ?: ""
         set(value) {
             preferences.edit().putString(KEY_WAKE_LOG, value).apply()
+        }
+
+    /** In order: the programme entry (its key) where the next batch starts; empty = from the top. */
+    var inOrderNext: String
+        get() = preferences.getString(KEY_INORDER_NEXT, "") ?: ""
+        set(value) {
+            preferences.edit().putString(KEY_INORDER_NEXT, value).apply()
         }
 
     /** Counts Projectivy's requests; in "In order" mode the list starts that many videos further along. */

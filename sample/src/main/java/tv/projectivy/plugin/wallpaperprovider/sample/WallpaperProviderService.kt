@@ -310,12 +310,23 @@ class WallpaperProviderService : Service() {
     }
 
     /** A batch made only from links that are already remembered: no network needed. */
+    /**
+     * In order, the programme is walked through batch by batch: the list starts at the entry where the previous
+     * batch stopped and wraps round at the end, so every entry gets its turn without asking YouTube for more.
+     */
+    private fun inOrderFrom(items: List<CatalogItem>): List<CatalogItem> {
+        val key = PreferencesManager.inOrderNext
+        if (key.isBlank()) return items
+        val at = items.indexOfFirst { it.key() == key }
+        return if (at <= 0) items else items.drop(at) + items.take(at)
+    }
+
     private fun fromRememberedLinks(items: List<CatalogItem>): List<Wallpaper> {
         val target = PreferencesManager.itemsPerGathering
         val wanted = if (target <= 0) Int.MAX_VALUE else target
         val maxHeight = PreferencesManager.maxHeight
         val maxFps = PreferencesManager.maxFps
-        val ordered = if (PreferencesManager.shuffle) ShuffleMemory.order(applicationContext, items) else items
+        val ordered = if (PreferencesManager.shuffle) ShuffleMemory.order(applicationContext, items) else inOrderFrom(items)
         val out = mutableListOf<Wallpaper>()
         val usedItems = mutableListOf<CatalogItem>()
         for (item in ordered) {
@@ -413,7 +424,7 @@ class WallpaperProviderService : Service() {
 
         val all = target <= 0                                    // "All": gather everything
         // Shuffle: entries not shown yet come first, so videos do not repeat until all have had a turn
-        val ordered = if (PreferencesManager.shuffle) ShuffleMemory.order(applicationContext, items) else items
+        val ordered = if (PreferencesManager.shuffle) ShuffleMemory.order(applicationContext, items) else inOrderFrom(items)
         // Spare candidates in case some videos cannot be resolved; we stop as soon as we have enough
         val candidates = if (all) ordered else ordered.take(target * 2 + 6)
         val wanted = if (all) Int.MAX_VALUE else target
@@ -485,6 +496,12 @@ class WallpaperProviderService : Service() {
             return found
         }
         BatchMemory.save(applicationContext, batchSignature, found, complete = !lastIncomplete)
+        // In order: the next batch continues after the last entry used here (only once this batch is complete,
+        // so the repeat rounds that fill it up still start from the same place)
+        if (!PreferencesManager.shuffle && !lastIncomplete && picked.isNotEmpty() && ordered.isNotEmpty()) {
+            val last = picked.maxOf { it.first }
+            PreferencesManager.inOrderNext = ordered[(last + 1) % ordered.size].key()
+        }
         return found
     }
 

@@ -18,7 +18,7 @@ Cozy Christmas videos from YouTube play behind your launcher — Dickensian stre
 3. Turn sound off and pick a transition in Projectivy's wallpaper settings if you like.
 
 ## Good to know
-* **Shuffled** shows every video in turn (videos not seen yet come first). **In order** takes each batch from the top of the programme, so with a long list only the first videos ever play.
+* **Shuffled** shows every video in turn (videos not seen yet come first). **In order** keeps the programme's order: each new batch carries on where the previous one stopped and wraps round at the end, so every video gets its turn.
 * A fresh batch is prepared about every hour and a half; Projectivy holds one batch at a time.
 * **Black or frozen picture after the box slept?** Projectivy sometimes keeps the old video, whose link has expired. Open any app or settings page and come back to the homescreen; Projectivy then fetches fresh videos. The app also checks every link before handing it over and asks Projectivy for fresh videos after a long sleep or when the internet returns.
 * **YouTube robot check?** If YouTube blocks your connection (the "Notes · Last Gathering" line says so), the app pauses by itself and tries again later. Avoid installing and resetting many times in a row.
