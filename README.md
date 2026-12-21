@@ -10,12 +10,12 @@ Cozy Christmas videos from YouTube play behind your launcher — Dickensian stre
 * **Keepsake**: save your collections, hidden videos, own links and settings to a file in Downloads, and restore them later
 * A Dickensian settings screen (staves instead of settings) with snow, slideshow and golden glow, which can be switched off
 * A built-in FAQ in the settings explains every option, and short tips fade in and out on the front page
-* Sound and transitions are handled by Projectivy's own video wallpaper settings
+* **No sound**: the plugin hands Projectivy picture-only streams (up to 1080p, light on the box), so sound does not work. Transitions are set in Projectivy's own wallpaper settings
 
 ## Install
 1. Download `Projectnativity.apk` from the latest **Release** and install it on your TV (for example with the *Downloader* app).
 2. In Projectivy: **Settings → Appearance → Wallpaper → Launcher wallpaper** and pick **Projectnativity**.
-3. Turn sound off and pick a transition in Projectivy's wallpaper settings if you like.
+3. Pick a transition in Projectivy's wallpaper settings if you like (there is no sound, by design).
 
 ## Good to know
 * **Shuffled** shows every video in turn (videos not seen yet come first). **In order** keeps the programme's order: each new batch carries on where the previous one stopped and wraps round at the end, so every video gets its turn.
@@ -39,7 +39,7 @@ search: cozy christmas ambience
 ```
 
 ## Version
-1.1.0 is the first stable release.
+1.1.2 is the current stable release.
 
 ## Notes
 * Not affiliated with YouTube or Projectivy. For personal use; sideload only.
