@@ -159,3 +159,6 @@ Before: In Order always took the first `target*2+6` entries from the top, so ent
 
 ## v1.1.2 - STABLE (UNTESTED build, from v1.1.1 which the user confirmed "working perfectly")
 User: v1.1.1 (In Order walks the whole programme) works perfectly; the after-wake freeze persists but opening an app/settings page and returning cures it ("good enough", leave it). Changes: programme.txt + res/raw/default_programme.txt = the user's latest (124 links: main 105, Snowy Villages 9, Yule Log 10; it is the previous list minus hrm3wD9I7N0 and lOq1yF5OZOY, verified by diff). FAQ sound entry now says plainly that sound does NOT work (picture-only streams, `videoOnlyStreams` first in `StreamResolver`); README the same. versionName 1.1.2 / versionCode 49 = stable. A Reddit post for the Projectivy community was written in chat.
+
+## v1.1.3 - STABLE (UNTESTED, text only; from v1.1.2)
+Tip from the community, relayed by the user: in Projectivy, briefly holding the play/pause button on the remote skips to the next video (not every remote has it); also the quickest cure for black/frozen pictures. Not verified by me. Added: front-page tip (now 8 tips, the frozen-picture tip split in two), new FAQ entry "How do I skip to the next video?" (20/20), the frozen-picture FAQ answer and README mention it. No code changes. versionName 1.1.3 / versionCode 50.

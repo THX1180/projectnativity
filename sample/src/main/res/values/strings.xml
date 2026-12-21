@@ -81,7 +81,8 @@
     <string name="restore_none">No saved file found</string>
     <string-array name="front_tips">
         <item>Choose a collection, it can take up to one minute to load…</item>
-        <item>Black or frozen picture? Open any app/settings page and come back to the homescreen.</item>
+        <item>Black or frozen picture? Briefly hold the play/pause button on your remote to skip to the next video.</item>
+        <item>No play/pause button? Open any app/settings page and come back to the homescreen.</item>
         <item>Changed a setting? The new videos can take a minute to appear.</item>
         <item>20 or 30 videos per gathering fills the quickest.</item>
         <item>Stuck? Select “Notes · Last Gathering” to try again from scratch.</item>
@@ -121,6 +122,7 @@
         <item>The picture is black or frozen after the box was asleep.</item>
         <item>How do I keep my settings safe?</item>
         <item>Do I see all the videos in my programme?</item>
+        <item>How do I skip to the next video?</item>
     </string-array>
     <string-array name="faq_answers">
         <item>A free Christmas video wallpaper for Projectivy Launcher. It streams cozy Christmas videos from YouTube behind your launcher: villages, fireplaces, snowfall and more. Nothing is downloaded to keep; it plays over your internet connection.</item>
@@ -139,8 +141,9 @@
         <item>It is free and shows no ads of its own. Videos come straight from YouTube and belong to their creators.</item>
         <item>Lists videos that could not be played lately and why. Select one to hide it. A video that keeps failing (five times) is rested for a day, and a hidden video can be shown again under Browse &amp; Tidy.</item>
         <item>Yes. When Projectivy asks and the current batch is about an hour and a half old, a fresh one is prepared quietly in the background, and a small check runs every hour while your box is online. Some boxes with strong power saving may delay this.</item>
-        <item>Projectivy sometimes keeps showing the video that was playing before the box went to sleep, and that video can freeze or go black because its link has expired. This happens inside Projectivy and cannot be fully prevented. The cure: open any app or settings page and come back to the homescreen; Projectivy then fetches fresh videos. Projectnativity helps where it can: it checks that YouTube still accepts each link before handing it over, leaves out refused links, and asks Projectivy for fresh videos when the box wakes after a long sleep or the internet comes back. The “Notes · Last Gathering” line ends with a small diary of these events; send it to the author if the problem persists.</item>
+        <item>Projectivy sometimes keeps showing the video that was playing before the box went to sleep, and that video can freeze or go black because its link has expired. This happens inside Projectivy and cannot be fully prevented. The quickest cure: briefly hold the play/pause button on your remote to skip to the next video (not every remote has this button). Otherwise open any app or settings page and come back to the homescreen; Projectivy then fetches fresh videos. Projectnativity helps where it can: it checks that YouTube still accepts each link before handing it over, leaves out refused links, and asks Projectivy for fresh videos when the box wakes after a long sleep or the internet comes back. The “Notes · Last Gathering” line ends with a small diary of these events; send it to the author if the problem persists.</item>
         <item>Select “Keepsake · Save My Settings” on the front page. It writes your collections, hidden videos, own links and settings to projectnativity-backup.json in Downloads (and to the app’s own folder). After a clean install, select “Keepsake · Restore My Settings” and choose that file. If your box has no file picker, Restore uses the copy the app saved itself.</item>
         <item>Each batch holds only 6 to 30 videos, and a new one is prepared about every hour and a half to three hours, so a full round through about 100 videos takes the better part of a day. Both Shuffled and In order cover the whole list: Shuffled brings the longest-unseen videos first, In order carries on where the last batch stopped.</item>
+        <item>In Projectivy, briefly hold the play/pause button on your remote to skip to the next video. Not every remote has this button. It is also the fastest cure for a black or frozen picture. Without that button, open any app or settings page and come back to the homescreen.</item>
     </string-array>
 </resources>

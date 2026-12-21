@@ -20,6 +20,7 @@ Cozy Christmas videos from YouTube play behind your launcher — Dickensian stre
 ## Good to know
 * **Shuffled** shows every video in turn (videos not seen yet come first). **In order** keeps the programme's order: each new batch carries on where the previous one stopped and wraps round at the end, so every video gets its turn.
 * A fresh batch is prepared about every hour and a half; Projectivy holds one batch at a time.
+* **Skip a video:** briefly hold the play/pause button on your remote (not every remote has it). It is also the quickest cure for a black or frozen picture.
 * **Black or frozen picture after the box slept?** Projectivy sometimes keeps the old video, whose link has expired. Open any app or settings page and come back to the homescreen; Projectivy then fetches fresh videos. The app also checks every link before handing it over and asks Projectivy for fresh videos after a long sleep or when the internet returns.
 * **YouTube robot check?** If YouTube blocks your connection (the "Notes · Last Gathering" line says so), the app pauses by itself and tries again later. Avoid installing and resetting many times in a row.
 * The end of the "Notes · Last Gathering" line holds a small diary of wake-ups and reloads, useful when reporting a problem.
@@ -39,7 +40,7 @@ search: cozy christmas ambience
 ```
 
 ## Version
-1.1.2 is the current stable release.
+1.1.3 is the current stable release.
 
 ## Notes
 * Not affiliated with YouTube or Projectivy. For personal use; sideload only.
