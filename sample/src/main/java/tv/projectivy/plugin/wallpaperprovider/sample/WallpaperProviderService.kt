@@ -215,7 +215,7 @@ class WallpaperProviderService : Service() {
     private fun signature(items: List<CatalogItem>): String {
         val keys = items.map { it.key() }.sorted().joinToString(",")
         return "${keys.hashCode()}|${items.size}|${PreferencesManager.maxHeight}|${PreferencesManager.maxFps}|" +
-            "${PreferencesManager.itemsPerGathering}|${PreferencesManager.shuffle}"
+            "${PreferencesManager.itemsPerGathering}|${PreferencesManager.shuffle}|${PreferencesManager.skipIntroSeconds}"
     }
 
     /**
@@ -248,7 +248,7 @@ class WallpaperProviderService : Service() {
     private fun checkLinks(list: List<Wallpaper>): List<Wallpaper> {
         if (list.isEmpty() || !online()) return list
         return try {
-            val dead = StreamProbe.dead(list.map { it.uri })
+            val dead = StreamProbe.dead(list.map { it.uri }) + list.map { it.uri }.filter { !PnHls.exists(it) }
             if (dead.isEmpty()) return list
             PnWake.log("dead links: ${dead.size} of ${list.size}")
             val all = dead.size >= list.size
@@ -496,6 +496,10 @@ class WallpaperProviderService : Service() {
             return found
         }
         BatchMemory.save(applicationContext, batchSignature, found, complete = !lastIncomplete)
+        PnHls.cleanup()
+        val triedHls = PnHls.tried.getAndSet(0)
+        val madeHls = PnHls.prepared.getAndSet(0)
+        if (triedHls > 0) PnWake.log("skip intro: $madeHls of $triedHls prepared")
         // In order: the next batch continues after the last entry used here (only once this batch is complete,
         // so the repeat rounds that fill it up still start from the same place)
         if (!PreferencesManager.shuffle && !lastIncomplete && picked.isNotEmpty() && ordered.isNotEmpty()) {

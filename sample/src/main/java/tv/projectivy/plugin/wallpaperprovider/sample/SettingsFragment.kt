@@ -68,6 +68,11 @@ class SettingsFragment : PnStepFragment() {
                 .multilineDescription(true).build()
         )
         actions.add(
+            GuidedAction.Builder(ctx).id(ID_SKIP)
+                .title(R.string.stave_skip).description(skipText())
+                .multilineDescription(true).build()
+        )
+        actions.add(
             GuidedAction.Builder(ctx).id(ID_PROBLEMS)
                 .title(R.string.stave_problems).description(R.string.stave_problems_desc)
                 .hasNext(true).build()
@@ -101,6 +106,17 @@ class SettingsFragment : PnStepFragment() {
                 .descriptionInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
                 .build()
         )
+    }
+
+    private fun skipText(): CharSequence {
+        val s = PreferencesManager.skipIntroSeconds
+        return if (s == 0) {
+            val v = getString(R.string.skip_off)
+            PnLook.highlight(getString(R.string.stave_skip_off, v), v)
+        } else {
+            val v = getString(R.string.skip_seconds, s)
+            PnLook.highlight(getString(R.string.stave_skip_on, v), v)
+        }
     }
 
     private fun qualityText(): CharSequence {
@@ -155,6 +171,14 @@ class SettingsFragment : PnStepFragment() {
                 val next = options[(options.indexOf(PreferencesManager.itemsPerGathering) + 1) % options.size]
                 PreferencesManager.itemsPerGathering = next
                 updateDescription(ID_COUNT, countText())
+            }
+            ID_SKIP -> {
+                val options = listOf(0, 30, 60, 90, 120, 180)
+                val at = options.indexOf(PreferencesManager.skipIntroSeconds)
+                PreferencesManager.skipIntroSeconds = options[(at + 1) % options.size]
+                LinkCache.clear()   // remembered links belong to the old choice
+                if (PreferencesManager.skipIntroSeconds == 0) PnHls.clearAll()
+                updateDescription(ID_SKIP, skipText())
             }
             ID_ORDER -> {
                 PreferencesManager.shuffle = !PreferencesManager.shuffle
@@ -311,6 +335,7 @@ class SettingsFragment : PnStepFragment() {
         private const val ID_FAQ = 12L
         private const val ID_PROBLEMS = 13L
         private const val ID_BACKUP = 14L
+        private const val ID_SKIP = 16L
         private const val ID_RESTORE = 15L
         private const val REQ_RESTORE = 4711
     }

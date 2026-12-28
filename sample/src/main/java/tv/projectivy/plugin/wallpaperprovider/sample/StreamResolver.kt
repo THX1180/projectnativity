@@ -225,10 +225,19 @@ object StreamResolver {
                 noteError("only ${picked.second}p offered: $pageUrl")
                 return resolved
             }
-            LinkCache.put(key, resolved)
+            // EXPERIMENTAL skip-the-intro: swap in a prepared playlist that starts later (finished videos only)
+            val skip = PreferencesManager.skipIntroSeconds
+            val hls = info.hlsUrl
+            val result = if (skip > 0 && picked.second > 0 && !hls.isNullOrEmpty()) {
+                PnHls.prepare(pageUrl, hls, maxHeight, maxFps, skip)
+                    ?.let { Resolved(it, resolved.title, resolved.author, resolved.pageUrl) } ?: resolved
+            } else {
+                resolved
+            }
+            LinkCache.put(key, result)
             failures.remove(pageUrl)
             goodAnswer()
-            resolved
+            result
         } catch (e: Exception) {
             Log.w(TAG, "Could not resolve $pageUrl", e)
             if (e.javaClass.simpleName.contains("SignInConfirmNotBot") || (e.message ?: "").contains("not a bot", ignoreCase = true)) {

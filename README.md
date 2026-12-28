@@ -17,6 +17,9 @@ Cozy Christmas videos from YouTube play behind your launcher — Dickensian stre
 2. In Projectivy: **Settings → Appearance → Wallpaper → Launcher wallpaper** and pick **Projectnativity**.
 3. Pick a transition in Projectivy's wallpaper settings if you like (there is no sound, by design).
 
+## Experimental
+* **Stave Nine · Skip the Intro** (off by default): tries to start every video a number of seconds in (30 to 180). Projectivy's plugin API has no start position, so the plugin prepares a playlist with a standard "start here" tag; it only works if YouTube offers that playlist and Projectivy's player honours the tag. Otherwise videos play from the start. Feedback welcome.
+
 ## Good to know
 * **Shuffled** shows every video in turn (videos not seen yet come first). **In order** keeps the programme's order: each new batch carries on where the previous one stopped and wraps round at the end, so every video gets its turn.
 * A fresh batch is prepared about every hour and a half; Projectivy holds one batch at a time.
@@ -40,7 +43,7 @@ search: cozy christmas ambience
 ```
 
 ## Version
-1.1.3 is the current stable release.
+1.1.3 is the current stable release; 1.2.0-exp adds the experimental Skip the Intro.
 
 ## Notes
 * Not affiliated with YouTube or Projectivy. For personal use; sideload only.

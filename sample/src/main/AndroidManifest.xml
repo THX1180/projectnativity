@@ -25,6 +25,12 @@
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/pn_banner"
         android:theme="@style/Theme.ProjectivyWallpaperProvider">
+
+        <!-- Serves the prepared "skip the intro" playlists to Projectivy's player (experimental) -->
+        <provider
+            android:name="tv.projectivy.plugin.wallpaperprovider.sample.PnHlsProvider"
+            android:authorities="${applicationId}.hls"
+            android:exported="true" />
         <activity
             android:name=".SettingsActivity"
             android:exported="true">
