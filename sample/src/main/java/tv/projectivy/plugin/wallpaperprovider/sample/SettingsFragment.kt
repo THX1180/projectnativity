@@ -68,8 +68,6 @@ class SettingsFragment : PnStepFragment() {
                 .multilineDescription(true).build()
         )
         actions.add(
-        )
-        actions.add(
             GuidedAction.Builder(ctx).id(ID_PROBLEMS)
                 .title(R.string.stave_problems).description(R.string.stave_problems_desc)
                 .hasNext(true).build()

@@ -172,3 +172,6 @@ The user asked whether the prepared playlist files pile up. They did partly: cle
 
 ## v1.2.2-exp (UNTESTED) - skip fixed at 35 s, smaller cache
 Skip is always on at `PnHls.SKIP_SECONDS` = 35; Stave Nine row, setting, strings and backup field removed (old backups with the field are ignored). Playlists are stored gzipped; `PnHlsProvider` unpacks to a temp file that is deleted as soon as it is open. `keepRecent` keeps the current batch plus up to one batch of the newest others. LinkCache keys changed (+35) and entries whose playlist is gone are ignored. Lazy preparation was NOT done: a failure at open time could not fall back to the normal stream. Cache size not yet measured. Fallbacks: v1.2.1-exp, stable v1.1.3.
+
+## v1.2.3-exp (UNTESTED) - build fix
+v1.2.2 failed to compile: an empty `actions.add()` was left in SettingsFragment where Stave Nine was removed. Removed. No behaviour change from what 1.2.2 intended. Thumbnails move to the next version.
