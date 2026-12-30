@@ -40,7 +40,6 @@ object PreferencesManager {
     private const val KEY_INITIAL_SYNC = "pn_initial_sync"
     private const val KEY_WAKE_LOG = "pn_wake_log"
     private const val KEY_ORDER_CURSOR = "pn_order_cursor"
-    private const val KEY_SKIP_INTRO = "pn_skip_intro"
     private const val KEY_INORDER_NEXT = "pn_inorder_next"
     private const val KEY_LAST_ASK = "pn_last_projectivy_ask"
 
@@ -169,14 +168,6 @@ object PreferencesManager {
         get() = preferences.getString(KEY_WAKE_LOG, "") ?: ""
         set(value) {
             preferences.edit().putString(KEY_WAKE_LOG, value).apply()
-        }
-
-    /** EXPERIMENTAL: seconds to skip at the start of every video (0 = off). */
-    var skipIntroSeconds: Int
-        get() = preferences.getInt(KEY_SKIP_INTRO, 0).let { if (it < 0 || it > 600) 0 else it }
-        set(value) {
-            preferences.edit().putInt(KEY_SKIP_INTRO, value).apply()
-            dirty = true
         }
 
     /** In order: the programme entry (its key) where the next batch starts; empty = from the top. */

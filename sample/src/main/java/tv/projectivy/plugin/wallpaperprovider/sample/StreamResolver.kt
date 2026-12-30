@@ -184,14 +184,15 @@ object StreamResolver {
 
     /** Only what is already remembered; never touches the network. */
     fun remembered(pageUrl: String, maxHeight: Int, maxFps: Int): Resolved? {
-        val it = LinkCache.get("$pageUrl@$maxHeight/$maxFps") ?: return null
+        val it = LinkCache.get("$pageUrl@$maxHeight/$maxFps+${PnHls.SKIP_SECONDS}")
+            ?.takeIf { PnHls.exists(it.streamUrl) } ?: return null
         return Resolved(it.streamUrl, it.title, it.author, it.pageUrl, fromMemory = true)
     }
 
     fun resolve(pageUrl: String, maxHeight: Int, maxFps: Int): Resolved? {
         ensureInit()
-        val key = "$pageUrl@$maxHeight/$maxFps"
-        LinkCache.get(key)?.let {
+        val key = "$pageUrl@$maxHeight/$maxFps+${PnHls.SKIP_SECONDS}"
+        LinkCache.get(key)?.takeIf { PnHls.exists(it.streamUrl) }?.let {
             return Resolved(it.streamUrl, it.title, it.author, it.pageUrl, fromMemory = true)
         }
         if (isPaused()) {
@@ -225,11 +226,10 @@ object StreamResolver {
                 noteError("only ${picked.second}p offered: $pageUrl")
                 return resolved
             }
-            // EXPERIMENTAL skip-the-intro: swap in a prepared playlist that starts later (finished videos only)
-            val skip = PreferencesManager.skipIntroSeconds
+            // Skip the intro: swap in a prepared playlist that starts later (finished videos only)
             val hls = info.hlsUrl
-            val result = if (skip > 0 && picked.second > 0 && !hls.isNullOrEmpty()) {
-                PnHls.prepare(pageUrl, hls, maxHeight, maxFps, skip)
+            val result = if (picked.second > 0 && !hls.isNullOrEmpty()) {
+                PnHls.prepare(pageUrl, hls, maxHeight, maxFps, PnHls.SKIP_SECONDS)
                     ?.let { Resolved(it, resolved.title, resolved.author, resolved.pageUrl) } ?: resolved
             } else {
                 resolved

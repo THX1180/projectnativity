@@ -169,3 +169,6 @@ Experiment: new global setting "Stave Nine · Skip the Intro" (0/30/60/90/120/18
 
 ## v1.2.1-exp (UNTESTED) - cleanup of the prepared playlists
 The user asked whether the prepared playlist files pile up. They did partly: cleanup (>24 h) ran only at process start, and switching Skip off kept the files. Now `PnHls.cleanup()` (older than 6 h) runs after every gathering, `PnHls.clearAll()` when Skip is set to Off and at start if Skip is Off. One file per video+skip value, so the same video never makes duplicates. Everything else as in v1.2.0-exp.
+
+## v1.2.2-exp (UNTESTED) - skip fixed at 35 s, smaller cache
+Skip is always on at `PnHls.SKIP_SECONDS` = 35; Stave Nine row, setting, strings and backup field removed (old backups with the field are ignored). Playlists are stored gzipped; `PnHlsProvider` unpacks to a temp file that is deleted as soon as it is open. `keepRecent` keeps the current batch plus up to one batch of the newest others. LinkCache keys changed (+35) and entries whose playlist is gone are ignored. Lazy preparation was NOT done: a failure at open time could not fall back to the normal stream. Cache size not yet measured. Fallbacks: v1.2.1-exp, stable v1.1.3.

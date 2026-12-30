@@ -70,11 +70,6 @@
     <string name="faq_title">FAQ</string>
     <string name="faq_guidance">Use the up and down arrows to read every question. Press Back to return.</string>
 
-    <string name="stave_skip">Stave Nine · Skip the Intro ⚠ EXPERIMENTAL</string>
-    <string name="stave_skip_off">%1$s · tries to start every video a little later (select to change)</string>
-    <string name="stave_skip_on">Starts every video %1$s in, if Projectivy lets it (select to change)</string>
-    <string name="skip_off">Off</string>
-    <string name="skip_seconds">%1$d seconds</string>
     <string name="stave_backup">Keepsake · Save My Settings</string>
     <string name="stave_backup_desc">Writes your collections, hidden videos, own links and settings to a file in Downloads</string>
     <string name="stave_restore">Keepsake · Restore My Settings</string>
@@ -151,6 +146,6 @@
         <item>Select “Keepsake · Save My Settings” on the front page. It writes your collections, hidden videos, own links and settings to projectnativity-backup.json in Downloads (and to the app’s own folder). After a clean install, select “Keepsake · Restore My Settings” and choose that file. If your box has no file picker, Restore uses the copy the app saved itself.</item>
         <item>Each batch holds only 6 to 30 videos, and a new one is prepared about every hour and a half to three hours, so a full round through about 100 videos takes the better part of a day. Both Shuffled and In order cover the whole list: Shuffled brings the longest-unseen videos first, In order carries on where the last batch stopped.</item>
         <item>In Projectivy, briefly hold the play/pause button on your remote to skip to the next video. Not every remote has this button. It is also the fastest cure for a black or frozen picture. Without that button, open any app or settings page and come back to the homescreen.</item>
-        <item>Stave Nine is experimental. Projectivy offers plugins no way to start a video later, so Projectnativity prepares a special playlist that asks the player to start a number of seconds in. Whether this works depends on Projectivy’s player and on YouTube offering that playlist for the video; when it is not available, the video simply plays from the start. The Notes line’s diary tells how many videos could be prepared. If you see black screens after switching it on, set it back to Off.</item>
+        <item>Every ordinary video starts 35 seconds in, to pass the channel’s opening. It is always on. Projectivy offers plugins no start position, so Projectnativity prepares a playlist that asks the player to start later. When that playlist can’t be prepared (and for live videos), the video plays normally from the start.</item>
     </string-array>
 </resources>

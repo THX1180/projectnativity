@@ -8,6 +8,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.zip.GZIPOutputStream
 
 /**
  * EXPERIMENTAL "skip the intro". Projectivy's wallpaper data has no start position, so for ordinary (finished)
@@ -21,6 +22,9 @@ object PnHls {
     private const val TAG = "PnHls"
     private const val UA = "Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
     private const val MAX_BYTES = 12 * 1024 * 1024
+
+    /** Every ordinary video starts this many seconds in. */
+    const val SKIP_SECONDS = 35
 
     private var dir: File? = null
     private var authority = ""
@@ -39,7 +43,7 @@ object PnHls {
             val d = File(context.cacheDir, "pnhls")
             d.mkdirs()
             dir = d
-            if (PreferencesManager.skipIntroSeconds == 0) clearAll() else cleanup()
+            cleanup()
         } catch (e: Exception) {
             Log.w(TAG, "init failed", e)
         }
@@ -55,12 +59,15 @@ object PnHls {
         }
     }
 
-    /** Deletes every prepared playlist (used when Skip the Intro is switched off). */
-    fun clearAll() {
+    /** Keeps the playlists of this batch, plus as many of the newest others (Projectivy may still be playing them). */
+    fun keepRecent(batch: List<String>, batchSize: Int) {
         try {
-            dir?.listFiles()?.forEach { it.delete() }
+            val current = batch.filter { it.startsWith("content://") }.map { it.substringAfterLast('/') + ".gz" }.toSet()
+            if (current.isEmpty()) return
+            dir?.listFiles()?.filter { it.name !in current }?.sortedByDescending { it.lastModified() }
+                ?.drop(batchSize)?.forEach { it.delete() }
         } catch (e: Exception) {
-            Log.w(TAG, "clearAll failed", e)
+            Log.w(TAG, "keepRecent failed", e)
         }
     }
 
@@ -69,7 +76,7 @@ object PnHls {
         if (!uri.startsWith("content://")) return true
         val d = dir ?: return true
         val name = uri.substringAfterLast('/')
-        return File(d, name).exists()
+        return File(d, "$name.gz").exists()
     }
 
     /** Returns a content:// address for the prepared playlist, or null (then the normal stream is used). */
@@ -82,7 +89,7 @@ object PnHls {
             val media = download(variantUrl) ?: return null
             if (!media.contains("#EXT-X-ENDLIST")) return null   // not a finished video
             val name = "v${Integer.toHexString(pageUrl.hashCode())}_$skipSeconds.m3u8"
-            File(d, name).writeText(rewrite(media, variantUrl, skipSeconds))
+            GZIPOutputStream(File(d, "$name.gz").outputStream()).use { it.write(rewrite(media, variantUrl, skipSeconds).toByteArray()) }
             val uri = "content://$authority/$name"
             try {   // the grant also makes the file visible to Projectivy on newer Android versions
                 appContext?.grantUriPermission("com.spocky.projengmenu", Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION)

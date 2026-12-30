@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import java.io.File
 import java.io.FileNotFoundException
+import java.util.zip.GZIPInputStream
 
 /** Hands the small prepared playlist files (see [PnHls]) to Projectivy's player. Read-only, nothing else. */
 class PnHlsProvider : ContentProvider() {
@@ -17,9 +18,17 @@ class PnHlsProvider : ContentProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         val name = uri.lastPathSegment ?: throw FileNotFoundException("no name")
         if (!Regex("[A-Za-z0-9_]+\\.m3u8").matches(name)) throw FileNotFoundException(name)
-        val file = File(File(context!!.cacheDir, "pnhls"), name)
+        val file = File(File(context!!.cacheDir, "pnhls"), "$name.gz")
         if (!file.exists()) throw FileNotFoundException(name)
-        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        // Stored compressed. Unpack to a temporary file and delete it once open: the player can still read it,
+        // and the space is freed as soon as the player closes it.
+        val temp = File.createTempFile("pnopen", ".m3u8", context!!.cacheDir)
+        try {
+            GZIPInputStream(file.inputStream()).use { input -> temp.outputStream().use { input.copyTo(it) } }
+            return ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY)
+        } finally {
+            temp.delete()
+        }
     }
 
     override fun query(uri: Uri, projection: Array<String>?, selection: String?, selectionArgs: Array<String>?, sortOrder: String?): Cursor? = null

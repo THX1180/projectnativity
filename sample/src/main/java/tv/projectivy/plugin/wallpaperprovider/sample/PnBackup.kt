@@ -49,7 +49,6 @@ object PnBackup {
             put("shuffle", PreferencesManager.shuffle)
             put("videosPerGathering", PreferencesManager.itemsPerGathering)
             put("atmosphere", PreferencesManager.atmosphere)
-            put("skipIntroSeconds", PreferencesManager.skipIntroSeconds)
             put("programmeAddress", PreferencesManager.catalogUrl)
         }
         return Json { prettyPrint = true }.encodeToString(JsonObject.serializer(), o)
@@ -87,7 +86,6 @@ object PnBackup {
             (o["shuffle"] as? JsonPrimitive)?.booleanOrNull?.let { PreferencesManager.shuffle = it }
             int("videosPerGathering")?.takeIf { it in listOf(6, 10, 20, 30) }?.let { PreferencesManager.itemsPerGathering = it }
             int("atmosphere")?.takeIf { it in 0..2 }?.let { PreferencesManager.atmosphere = it }
-            int("skipIntroSeconds")?.takeIf { it in 0..600 }?.let { PreferencesManager.skipIntroSeconds = it }
             (o["programmeAddress"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
                 ?.let { PreferencesManager.catalogUrl = it }
             PreferencesManager.dirty = true

@@ -215,7 +215,7 @@ class WallpaperProviderService : Service() {
     private fun signature(items: List<CatalogItem>): String {
         val keys = items.map { it.key() }.sorted().joinToString(",")
         return "${keys.hashCode()}|${items.size}|${PreferencesManager.maxHeight}|${PreferencesManager.maxFps}|" +
-            "${PreferencesManager.itemsPerGathering}|${PreferencesManager.shuffle}|${PreferencesManager.skipIntroSeconds}"
+            "${PreferencesManager.itemsPerGathering}|${PreferencesManager.shuffle}|${PnHls.SKIP_SECONDS}"
     }
 
     /**
@@ -497,6 +497,7 @@ class WallpaperProviderService : Service() {
         }
         BatchMemory.save(applicationContext, batchSignature, found, complete = !lastIncomplete)
         PnHls.cleanup()
+        PnHls.keepRecent(found.map { it.uri }, PreferencesManager.itemsPerGathering)
         val triedHls = PnHls.tried.getAndSet(0)
         val madeHls = PnHls.prepared.getAndSet(0)
         if (triedHls > 0) PnWake.log("skip intro: $madeHls of $triedHls prepared")
