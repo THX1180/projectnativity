@@ -175,3 +175,6 @@ Skip is always on at `PnHls.SKIP_SECONDS` = 35; Stave Nine row, setting, strings
 
 ## v1.2.3-exp (UNTESTED) - build fix
 v1.2.2 failed to compile: an empty `actions.add()` was left in SettingsFragment where Stave Nine was removed. Removed. No behaviour change from what 1.2.2 intended. Thumbnails move to the next version.
+
+## v1.2.4-exp (UNTESTED) - thumbnails and Open with
+`PnThumbs` (mqdefault.jpg, memory + cacheDir/pnthumbs, video entries only). `PnOpen` lists installed apps from known package names plus YouTube-link handlers; only org.smarttube.stable was confirmed by search, the other names are unverified. ItemsFragment has a top "OK button" row that switches between tidy and open. Whether each app accepts the link is untested. 1.2.3 skip confirmed working by user.

@@ -124,6 +124,7 @@
         <item>Do I see all the videos in my programme?</item>
         <item>How do I skip to the next video?</item>
         <item>What does “Skip the Intro” do?</item>
+        <item>Can I watch a video in another app?</item>
     </string-array>
     <string-array name="faq_answers">
         <item>A free Christmas video wallpaper for Projectivy Launcher. It streams cozy Christmas videos from YouTube behind your launcher: villages, fireplaces, snowfall and more. Nothing is downloaded to keep; it plays over your internet connection.</item>
@@ -147,5 +148,13 @@
         <item>Each batch holds only 6 to 30 videos, and a new one is prepared about every hour and a half to three hours, so a full round through about 100 videos takes the better part of a day. Both Shuffled and In order cover the whole list: Shuffled brings the longest-unseen videos first, In order carries on where the last batch stopped.</item>
         <item>In Projectivy, briefly hold the play/pause button on your remote to skip to the next video. Not every remote has this button. It is also the fastest cure for a black or frozen picture. Without that button, open any app or settings page and come back to the homescreen.</item>
         <item>Every ordinary video starts 35 seconds in, to pass the channel’s opening. It is always on. Projectivy offers plugins no start position, so Projectnativity prepares a playlist that asks the player to start later. When that playlist can’t be prepared (and for live videos), the video plays normally from the start.</item>
+        <item>Yes. In Browse &amp; Tidy, open a collection, select the OK button row at the top, then select a video. Choose SmartTube, YouTube or TizenTube Cobalt, whichever you have installed. Select the top row again to go back to tidying.</item>
     </string-array>
+    <string name="ok_mode">OK button</string>
+    <string name="ok_mode_hide">Ticks and unticks. Select to change to opening videos.</string>
+    <string name="ok_mode_remove">Removes (tap twice). Select to change to opening videos.</string>
+    <string name="ok_mode_open">Opens in another app. Select to change back.</string>
+    <string name="open_with">Open with</string>
+    <string name="open_none">No YouTube app was found on this device</string>
+    <string name="open_failed">That app could not open the link</string>
 </resources>

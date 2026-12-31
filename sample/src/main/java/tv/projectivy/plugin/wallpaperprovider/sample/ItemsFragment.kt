@@ -10,6 +10,7 @@ import androidx.leanback.widget.GuidedAction
 class ItemsFragment : PnStepFragment() {
 
     private var category = CatalogCategory()
+    private var openMode = false              // OK opens the video instead of hiding or removing it
     private var pendingKey: String? = null     // in "My Collection": the video waiting for a second tap
 
     private val isMine: Boolean
@@ -24,7 +25,9 @@ class ItemsFragment : PnStepFragment() {
         super.onCreate(savedInstanceState)
     }
 
-    override fun onCreateActionsStylist(): androidx.leanback.widget.GuidedActionsStylist = PnActionsStylist(bigTitles = true)
+    override fun onCreateActionsStylist(): androidx.leanback.widget.GuidedActionsStylist = PnActionsStylist(bigTitles = true, thumbId = { action ->
+            category.items.getOrNull(action.id.toInt())?.takeIf { it.type == "video" }?.id
+        })
 
     override fun onCreateGuidance(savedInstanceState: Bundle?): Guidance {
         return Guidance(
@@ -58,6 +61,13 @@ class ItemsFragment : PnStepFragment() {
         PreferencesManager.init(ctx)
         val hidden = PreferencesManager.hiddenItems
 
+        if (category.items.isNotEmpty()) {
+            actions.add(
+                GuidedAction.Builder(ctx).id(ID_MODE)
+                    .title(R.string.ok_mode).description(modeText()).build()
+            )
+        }
+
         category.items.forEachIndexed { index, item ->
             val title = item.title.ifBlank { item.id }
             val builder = GuidedAction.Builder(ctx)
@@ -72,8 +82,34 @@ class ItemsFragment : PnStepFragment() {
         }
     }
 
+    private fun modeText(): String = getString(
+        when {
+            openMode -> R.string.ok_mode_open
+            isMine -> R.string.ok_mode_remove
+            else -> R.string.ok_mode_hide
+        }
+    )
+
     override fun onGuidedActionClicked(action: GuidedAction) {
+        if (action.id == ID_MODE) {
+            openMode = !openMode
+            // forget a half-finished removal
+            val waiting = pendingKey?.let { key -> category.items.indexOfFirst { it.key() == key } } ?: -1
+            pendingKey = null
+            if (waiting >= 0) setDescription(waiting, describe(category.items[waiting]))
+            setDescription(ID_MODE.toInt(), modeText())
+            return
+        }
         val item = category.items.getOrNull(action.id.toInt()) ?: return
+        if (openMode) {
+            if (!isMine) {
+                // the tick has already flipped on screen: put it back
+                action.isChecked = !action.isChecked
+                notifyActionChanged(actions.indexOf(action))
+            }
+            PnOpen.choose(requireContext(), item)
+            return
+        }
         if (isMine) {
             if (pendingKey == item.key()) {
                 // Second tap on the same video: remove it for good
@@ -96,6 +132,7 @@ class ItemsFragment : PnStepFragment() {
     }
 
     companion object {
+        private const val ID_MODE = -2L
         private const val ARG_CATEGORY = "category"
 
         fun newInstance(categoryId: String) = ItemsFragment().apply {

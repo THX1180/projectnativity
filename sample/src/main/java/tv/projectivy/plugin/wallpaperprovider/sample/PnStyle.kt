@@ -321,7 +321,8 @@ class PnGuidanceStylist : GuidanceStylist() {
     }
 }
 
-class PnActionsStylist(private val bigTitles: Boolean = false, private val wrapTitles: Boolean = false) : GuidedActionsStylist() {
+class PnActionsStylist(private val bigTitles: Boolean = false, private val wrapTitles: Boolean = false,
+                       private val thumbId: ((GuidedAction) -> String?)? = null) : GuidedActionsStylist() {
     private companion object {
         const val BIG_TITLE_SP = 17f          // video list titles; raise or lower here
         const val SCROLL_DELAY_MS = 1800L     // wait before a selected title starts to scroll
@@ -409,6 +410,23 @@ class PnActionsStylist(private val bigTitles: Boolean = false, private val wrapT
 
     override fun onBindViewHolder(vh: GuidedActionsStylist.ViewHolder, action: GuidedAction) {
         super.onBindViewHolder(vh, action)
+        val picture = vh.iconView
+        if (thumbId != null && picture != null) {
+            val id = thumbId.invoke(action)
+            if (id == null) {
+                picture.tag = null
+                picture.visibility = View.GONE
+            } else {
+                val density = picture.resources.displayMetrics.density
+                picture.layoutParams = picture.layoutParams.apply {
+                    width = (96 * density).toInt()
+                    height = (54 * density).toInt()
+                }
+                picture.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                picture.visibility = View.VISIBLE
+                PnThumbs.load(id, picture)
+            }
+        }
         vh.titleView?.let {
             it.setTextColor(PnLook.GOLD)
             it.typeface = PnLook.title(vh.itemView.context)
